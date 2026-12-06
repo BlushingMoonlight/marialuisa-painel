@@ -1,0 +1,166 @@
+
+/* O painel de TV da empresa de agentes da Maria Luísa: o desenho do protótipo 5, aprovado pelo Jean (DEC-296).
+   A fonte das medidas e das cores é o protótipo, no repositório do sistema (docs/design/painel/prototipo.html).
+   Sem fonte de fora: a do sistema e a monoespaçada do sistema. */
+/* VOICE trabalho: uma sala de controle, lida de longe, viva o tempo todo
+   IDEA o mapa de serviços de um sistema de agentes (cada passagem vira uma partícula na hora) com o quadro de indicadores em volta
+   PICTURE a cena 3D da empresa no meio da TV: os 6 papéis e o que fica fora (o Jean, a internet, os contatos), girando, com as partículas andando nas ligações
+   COLOUR protótipo 5: o fundo quase preto, os blocos de vidro escuro com linhas finas; cor só onde carrega sentido: uma cor
+     contida por papel (sempre com o nome escrito, e o único brilho de "neon" fica na cena), o vermelho só no "esperam você",
+     o verde com "✓" só na meta batida e o laranja com "freada" só na frente parada
+   TYPE a fonte do sistema para o texto e os números grandes; a monoespaçada do sistema para o que é técnico (a hora, os
+     eixos, as contas, as notas dos títulos); 5 tamanhos fixos (72, 48, 36, 28 e 22 px numa TV de 1080 linhas)
+   LAYOUT protótipo 5: a mesma grade de 24 colunas e a régua de 8 px; mais respiro: margem de 40 px, 32 px entre todos os
+     blocos e 32 px dentro de cada um; as bordas de cada fileira caem nas mesmas colunas */
+:root{
+  --fundo:#05070b;--painel:rgba(13,18,28,.74);--painel-solido:#0c1119;--linha:rgba(170,195,230,.12);--canto:rgba(190,212,240,.42);
+  --texto:#e6ecf4;--texto-2:#8f9bb0;--neutro:#26324a;--neutro-2:#55678a;
+  /* as cores dos papéis, contidas (protótipo 4): a mesma claridade, croma menor, conferidas para daltonismo */
+  --diretora:#4f8fd6;--supervisora:#d0804a;--pesquisadora:#1fae95;--maria:#b8902a;--revisora:#d06d9f;--analista:#4caf5a;
+  --alerta:#dc3c3d;--bom:#7ccf86;--atencao:#e8935f;--verba:#c3ccd9;
+  --mono:ui-monospace,"SF Mono","SFMono-Regular","Cascadia Mono","Roboto Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+}
+.tv{
+  --px:calc(100cqh / 1080);          /* 1 px de uma TV de 1080 linhas */
+  --u:calc(8 * var(--px));           /* a régua: 8 px */
+  --t1:calc(72 * var(--px));         /* o número do "esperam você" */
+  --t2:calc(48 * var(--px));         /* os números do alto */
+  --t3:calc(36 * var(--px));         /* os números dentro dos blocos */
+  --t4:calc(28 * var(--px));         /* os títulos e os nomes dos papéis */
+  --t5:calc(22 * var(--px));         /* o texto (o menor da TV) */
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+/* a TV inteira, sempre 16:9, no meio da tela; o que sobra fica preto */
+body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto)}
+/* o fundo da TV: quase preto, uma luz fria e baixa no meio e uma trama de pontos a 32 px, quase invisível (o vidro tem o que desfocar) */
+.tv{container-type:size;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));color:var(--texto);overflow:hidden;position:relative;font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse 70% 60% at 30% 45%,rgba(60,90,140,.16),transparent 70%),radial-gradient(circle at center,rgba(150,175,215,.07) 0 calc(1 * var(--px)),transparent calc(1.5 * var(--px))) 0 0/calc(4 * var(--u)) calc(4 * var(--u)),var(--fundo)}
+/* a grade: 24 colunas; fileiras de 112 px, o resto (512 px) e 312 px; margem de 40 px e 32 px entre os blocos (tudo múltiplo de 8) */
+.quadro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,1fr);grid-template-rows:calc(14 * var(--u)) 1fr calc(39 * var(--u));gap:calc(4 * var(--u));padding:calc(5 * var(--u));animation:desliza 600s steps(12) infinite}
+@keyframes desliza{0%,100%{transform:translate(0,0)}25%{transform:translate(.25cqw,.3cqh)}50%{transform:translate(0,.5cqh)}75%{transform:translate(-.25cqw,.3cqh)}}
+.topo,.negocios,.baixo{display:contents}
+.c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
+/* o bloco de vidro: fundo escuro translúcido e desfocado, a borda de 1 px, um fio de luz no alto e dois cantos de mira finos */
+.caixa,.kpi{background:var(--painel);border:1px solid var(--linha);border-radius:var(--u);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);position:relative}
+.caixa::before,.caixa::after{content:"";position:absolute;width:calc(2 * var(--u));height:calc(2 * var(--u));pointer-events:none;border:0 solid var(--canto)}
+.caixa::before{left:0;top:0;border-left-width:calc(2 * var(--px));border-top-width:calc(2 * var(--px));border-top-left-radius:var(--u)}
+.caixa::after{right:0;bottom:0;border-right-width:calc(2 * var(--px));border-bottom-width:calc(2 * var(--px));border-bottom-right-radius:var(--u)}
+.caixa{padding:calc(4 * var(--u));display:flex;flex-direction:column;overflow:hidden}
+/* o mesmo título em todos os blocos: o nome à esquerda e uma nota técnica, em monoespaçada, à direita */
+.caixa h2,.cena .cab{font-size:var(--t4);font-weight:600;margin:0 0 calc(3 * var(--u));line-height:calc(32 * var(--px));display:flex;justify-content:space-between;align-items:baseline;gap:calc(3 * var(--u));white-space:nowrap;letter-spacing:.01em}
+.caixa h2 small,.cena .cab small{font:400 var(--t5)/1 var(--mono);color:var(--texto-2);letter-spacing:0}
+/* os indicadores do alto: o mesmo bloco, o número em 48 px e o rótulo em 22 px embaixo, 12 px entre os dois */
+.kpi{padding:calc(1.5 * var(--u)) calc(2 * var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(1.5 * var(--u));white-space:nowrap;overflow:hidden}
+.kpi .linha{display:flex;align-items:baseline;gap:var(--u)}
+.kpi b{font-size:var(--t2);line-height:1;font-weight:700;letter-spacing:-.01em}
+.kpi b small{font-size:var(--t4);font-weight:600;margin-right:var(--u)}
+.kpi .d{font:600 var(--t5)/1 var(--mono)}
+.kpi>span{font-size:var(--t5);color:var(--texto-2);line-height:1.15}
+.kpi.espera{flex-direction:row;align-items:center;justify-content:flex-start;gap:calc(3 * var(--u));padding:calc(2 * var(--u)) calc(4 * var(--u));border-color:color-mix(in srgb,var(--alerta) 60%,transparent);background:color-mix(in srgb,var(--alerta) 13%,var(--painel));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 calc(4 * var(--u)) color-mix(in srgb,var(--alerta) 22%,transparent)}
+/* o único brilho do quadro fora da cena: o número que pede ação */
+.kpi.espera b{font-size:var(--t1);color:#ff6b6b;text-shadow:0 0 calc(3 * var(--u)) rgba(255,90,90,.45)}
+.kpi.espera strong{display:block;font-size:var(--t4);font-weight:600;color:var(--texto);line-height:1.2;margin-bottom:var(--u)}
+.kpi.espera span{display:block;font-size:var(--t5);color:var(--texto-2);line-height:1.2}
+.nada .kpi.espera{border-color:var(--linha);background:var(--painel);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.nada .kpi.espera b{color:var(--texto-2);text-shadow:none}
+.kpi .spark{height:calc(4 * var(--u));flex:1 1 auto;align-self:center}
+/* o teto do dia: o número e o rótulo na mesma altura dos outros indicadores; a barra fina em pé, à direita, enchendo de
+   baixo para cima (revisão do protótipo 5: na margem de baixo, ela passava pelas letras do rótulo; 8 px abaixo do rótulo,
+   ela tocaria a borda do bloco; ao lado do número, ficava curta demais para ler) */
+.kpi .barra{position:absolute;right:calc(2 * var(--u));top:calc(1.5 * var(--u));bottom:calc(1.5 * var(--u));width:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
+.kpi .barra i{position:absolute;inset:auto 0 0 0;background:var(--verba);border-radius:var(--u)}
+.kpi .barra.perto i{background:var(--atencao)}
+.kpi.hora{align-items:flex-end;text-align:right;padding-left:0;padding-right:0;background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.kpi.hora b{font-family:var(--mono);font-weight:600;letter-spacing:-.02em}
+.kpi.hora>span{font-family:var(--mono)}
+.semrede .kpi.hora>span{color:var(--atencao)}
+/* a diferença para ontem: o sinal já diz se subiu; sem cor, para não competir com o que tem sentido */
+.sobe,.desce{color:var(--texto-2)}
+/* a cena */
+.cena{position:relative;padding:0}
+.cena canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cena .cab{position:absolute;left:calc(4 * var(--u));top:calc(4 * var(--u));right:calc(4 * var(--u));z-index:2;margin:0}
+/* a cerca na nota do título, como nos outros blocos; só o ponto tem cor (ligada) */
+.cena .cab small.cerca{display:inline-flex;align-items:center;gap:var(--u)}
+.cerca::before{content:"";width:var(--u);height:var(--u);border-radius:50%;background:var(--bom);box-shadow:0 0 var(--u) var(--bom)}
+.semrede .cerca::before{background:var(--texto-2);box-shadow:none}
+.rotulos{position:absolute;inset:0;pointer-events:none;z-index:1}
+/* protótipo 5 (revisão): os rótulos dos papéis em duas faixas fixas, nas bordas da cena, fora do desenho; cada um com uma
+   linha-guia fina na cor do papel até a esfera, para nunca ficar ao lado da esfera errada nem cobrir o n8n */
+.rot{position:absolute;left:0;top:0;transition:opacity .35s cubic-bezier(.4,0,.2,1);text-align:left;white-space:nowrap;line-height:1.1;padding:calc(.5 * var(--u)) calc(1.5 * var(--u));border-radius:calc(.75 * var(--u));background:rgba(10,14,22,.82);border:1px solid var(--linha);border-left:calc(2 * var(--px)) solid var(--cor,var(--linha));width:calc(31 * var(--u))}
+.rot.dir{text-align:right;border-left:1px solid var(--linha);border-right:calc(2 * var(--px)) solid var(--cor,var(--linha))}
+.rot b{display:block;font-size:var(--t4);font-weight:600}
+.rot b em{font:600 var(--t5)/1 var(--mono);font-style:normal;color:var(--texto-2);margin-left:var(--u)}
+.rot.curto span{display:none}
+.rot span{display:block;font-size:var(--t5);line-height:1.12;color:var(--texto);white-space:normal;margin-top:calc(.25 * var(--u))}
+.rot.fora{background:transparent;border-color:transparent;padding:calc(.5 * var(--u)) var(--u);width:auto}
+.rot.fora b{font:600 var(--t5)/1.15 var(--mono);color:var(--texto-2);letter-spacing:.04em;margin:0}
+.guias{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.semdesenho{position:absolute;inset:0;display:none;place-items:center;font-size:var(--t4);color:var(--texto-2)}
+/* os dois negócios: o mesmo desenho, as mesmas medidas; os abordados de hoje ficam no gráfico e os leads no funil (protótipo 5) */
+.nums{display:grid;grid-auto-rows:calc(6 * var(--u));align-items:center;margin-bottom:calc(3 * var(--u))}
+.nums div{display:grid;grid-template-columns:calc(9 * var(--u)) 1fr;align-items:baseline;font-size:var(--t5);color:var(--texto-2);white-space:nowrap}
+.nums b{font-size:var(--t3);line-height:1;color:var(--texto);font-weight:600}
+.nums b small{font-size:var(--t5);font-weight:600}
+.nums.um{margin-bottom:calc(2 * var(--u))}
+.nums.um div{grid-template-columns:auto 1fr;gap:calc(1.5 * var(--u))}
+.fig{position:relative;flex:1 1 auto;min-height:calc(8 * var(--u))}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.funil{display:grid;grid-auto-rows:calc(4 * var(--u));align-items:center;margin-top:calc(3 * var(--u))}
+.funil div{white-space:nowrap;display:grid;grid-template-columns:calc(24 * var(--u)) 1fr calc(6 * var(--u)) calc(4 * var(--u));align-items:center;gap:calc(1.5 * var(--u));font-size:var(--t5);line-height:1;color:var(--texto-2)}
+.funil i{display:block;height:calc(.5 * var(--u));border-radius:0 calc(.5 * var(--u)) calc(.5 * var(--u)) 0;background:var(--neutro-2)}
+.funil div:last-child{color:var(--texto)}
+.funil div:last-child i{background:var(--texto)}
+.funil b{text-align:right;font:600 var(--t5)/1 var(--mono);color:var(--texto)}
+.funil small{font:600 var(--t5)/1 var(--mono);text-align:right}
+/* as frentes (revisão do protótipo 5): cada frente numa linha só, com folga de 12 px ou mais até a divisória: o nome, o
+   trilho com os contatos medidos, quem pôs a meta e quando (em monoespaçada) e o resultado contra a meta */
+.frentes{display:grid;grid-auto-rows:1fr;flex:1 1 auto}
+.fr{display:grid;grid-template-columns:calc(31 * var(--u)) 1fr calc(26 * var(--u)) calc(17 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
+.fr>b{font-size:var(--t4);font-weight:600;line-height:1}
+.fr .meio{display:flex;align-items:center;gap:calc(2 * var(--u))}
+.trilho{position:relative;flex:1 1 auto;height:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
+.trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto);border-radius:var(--u)}
+.fr .conta,.fr .quem{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
+.fr .res{text-align:right;font-size:var(--t4);font-weight:700;line-height:1;color:var(--texto)}
+.fr.batida .res{color:var(--bom)}
+.fr.freada .trilho i{background:var(--atencao)}
+.fr.freada .res,.fr.freada .conta{color:var(--atencao)}
+.lado{flex:1 1 auto;display:grid;grid-template-columns:1fr auto;gap:calc(4 * var(--u))}
+.marca{display:grid;grid-auto-rows:calc(4 * var(--u));align-content:start;align-items:center;font-size:var(--t5);line-height:1;color:var(--texto-2)}
+.marca span{display:inline-flex;align-items:center;gap:var(--u)}
+.marca i{flex:none;width:var(--u);height:var(--u);border-radius:calc(.25 * var(--u));display:inline-block}
+.sub{font-size:var(--t5);color:var(--texto-2);margin:0;line-height:1.15}
+.sub.pe{margin:calc(3 * var(--u)) 0 0;color:var(--texto)}
+.semrede .quadro{filter:saturate(.35) brightness(.7)}
+@media (prefers-reduced-motion:reduce){.quadro{animation:none}}
+.reduzido .quadro{animation:none}
+@media (prefers-reduced-motion:reduce){.quadro{animation:none}}
+/* o que falta (o banco não mandou o número): um traço, nunca um número inventado */
+.falta{color:var(--texto-2)}
+
+/* a entrada da TV (seção 4 do fluxo): o endereço uma vez, o código do WhatsApp e o "desligado"; por cima do quadro */
+.entrada{position:absolute;inset:0;display:none;place-items:center;background:var(--fundo);z-index:5}
+.tela-endereco .entrada,.tela-pedir .entrada,.tela-codigo .entrada,.tela-desligado .entrada,.tela-problema .entrada{display:grid}
+.entrada section{display:none;text-align:center;max-width:70cqw}
+.tela-endereco .p-endereco,.tela-pedir .p-pedir,.tela-codigo .p-codigo,.tela-desligado .p-desligado,.tela-problema .p-problema{display:block}
+.entrada h1{font-size:var(--t2);margin:0 0 calc(3 * var(--u));font-weight:600;line-height:1.15}
+.entrada p{font-size:var(--t4);color:var(--texto-2);margin:0 0 calc(5 * var(--u));line-height:1.3}
+.entrada p.aviso{color:var(--atencao);min-height:calc(5 * var(--u));margin:calc(-2 * var(--u)) 0 calc(3 * var(--u))}
+.entrada p.aviso:empty{display:none}
+.entrada code{font:600 var(--t4)/1 var(--mono);color:var(--texto)}
+.entrada form{margin:0}
+.entrada button{font:600 var(--t4)/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(3 * var(--u)) calc(6 * var(--u));border-radius:var(--u);background:var(--texto);color:var(--fundo);border:0;cursor:pointer;min-height:44px}
+.entrada button.leve{background:transparent;color:var(--texto-2);border:1px solid var(--linha);padding:calc(1.5 * var(--u)) calc(3 * var(--u));font-size:var(--t5);margin-top:calc(3 * var(--u))}
+.entrada button:focus-visible,.entrada input:focus-visible{outline:3px solid var(--texto);outline-offset:4px}
+.entrada button:disabled{opacity:.5;cursor:default}
+.entrada .botoes{display:flex;gap:calc(2 * var(--u));justify-content:center;flex-wrap:wrap}
+.entrada label{display:block;font-size:var(--t5);color:var(--texto-2);margin-bottom:calc(1.5 * var(--u))}
+.campo{width:min(60cqw,calc(140 * var(--u)));font:400 var(--t5)/1.3 var(--mono);padding:calc(2 * var(--u));border-radius:var(--u);border:2px solid var(--texto-2);background:var(--painel-solido);color:var(--texto);margin-bottom:calc(4 * var(--u))}
+/* o código: 6 casas, como no protótipo; o campo de verdade fica por cima delas, transparente */
+.digitos{position:relative;display:inline-flex;gap:calc(3 * var(--u));justify-content:center;margin-bottom:calc(5 * var(--u))}
+.digitos span{width:calc(9 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center;border:2px solid var(--texto-2);border-radius:var(--u);font:600 var(--t2)/1 var(--mono)}
+.digitos span.vez{border-color:var(--texto)}
+.digitos input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:var(--t2);border:0;background:transparent;color:transparent;caret-color:transparent}
+.digitos:focus-within span.vez{box-shadow:0 0 0 3px var(--texto)}

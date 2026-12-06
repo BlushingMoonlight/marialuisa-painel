@@ -1,0 +1,313 @@
+// Teste da página do painel de TV, no Chromium do Playwright, a 1920 por 1080. O 84 é imitado aqui: cada pedido ao
+// endereço de teste recebe uma resposta inventada, por estado. Confere a entrada (o endereço, o código, a renovação), a
+// leitura, o "desligado", a falta de rede, os números que faltam (o traço, nunca um número inventado), o movimento
+// reduzido, o console limpo, nada cortado e nenhum pedido a outro endereço. Nenhum dado de verdade.
+// Uso: node testes/painel.mjs   (CAPTURAS=<pasta> grava uma foto de cada estado; TRES=<arquivo> serve o three.js r128
+// de uma cópia local, igual byte a byte à da cdnjs, para rodar sem internet)
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const TIPOS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css'};
+const servidor = http.createServer((q, r) => {
+  const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, {'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r);
+});
+await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
+const PAGINA = `http://127.0.0.1:${servidor.address().port}/`;
+const HOST = 'painel-teste.sslip.io', ENDERECO = `https://${HOST}/webhook/ml-${'0a'.repeat(24)}`;
+const TRES = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+const S1 = '1'.repeat(64), L1 = '2'.repeat(64), S2 = '3'.repeat(64), L2 = '4'.repeat(64);
+const CAPTURAS = process.env.CAPTURAS;
+if (CAPTURAS) fs.mkdirSync(CAPTURAS, {recursive: true});
+
+// Os números inventados, no formato da ml.painel_numeros (sql/097).
+const hora = h => Array.from({length: 24}, (_, i) => (i >= 8 && i <= 15 ? Math.round(h * (1 + ((i * 7) % 5) / 10)) : 0));
+const papel = (passos, agora, h) => ({passos, contatos: 0, ultima_hora: Math.round(passos / 7), agora, por_hora: hora(h)});
+const NUMEROS = {
+  em: '2026-12-05T15:20',
+  esperam: {conversas: 1, lotes: 2, plano: 0, frentes_freadas: 1},
+  empresa: {cerca: 'ligada', frentes_ativas: 2, frentes_freadas: 1, passos_ultima_hora: 41,
+    passos_5_minutos: [3, 4, 2, 5, 3, 4, 3, 2, 4, 5, 3, 3],
+    papeis: {diretora: papel(6, 'escrevendo_o_plano', 1), supervisora: papel(31, 'esperando', 4), pesquisadora: papel(44, 'buscando_na_internet', 5),
+      maria: papel(73, 'lendo_uma_resposta', 9), revisora: papel(58, 'conferindo_uma_mensagem', 7), analista: papel(12, 'esperando', 2)},
+    passagens: [{de: 'contatos', para: 'maria', operacao: 'entrada', segundos: 12, quantas: 1}, {de: 'maria', para: 'revisora', operacao: 'conferir', segundos: 9, quantas: 1},
+      {de: 'n8n', para: 'pesquisadora', operacao: 'pedir', segundos: 5, quantas: 2}, {de: 'pesquisadora', para: 'internet', operacao: 'busca', segundos: 2, quantas: 1}],
+    ligacoes_hoje: [{de: 'contatos', para: 'maria', quantas: 40}, {de: 'maria', para: 'revisora', quantas: 35}, {de: 'n8n', para: 'pesquisadora', quantas: 12}]},
+  marcas: [
+    {marca: 'rxsync', abordados_hoje: 12, abordados_ontem: 9, leads_30_dias: 46, leads_30_anteriores: 40, reunioes_proximos_7_dias: 3, quarto: 5,
+      abordados_30_dias: Array.from({length: 30}, (_, i) => (i === 29 ? 12 : i === 28 ? 9 : 6 + (i * 5) % 9)), funil_30_dias: {abordados: 312, responderam: 74, leads: 46, resultados: 9}},
+    {marca: 'avx', abordados_hoje: 6, abordados_ontem: 5, leads_30_dias: 19, leads_30_anteriores: 16, reunioes_proximos_7_dias: 2, quarto: 4,
+      abordados_30_dias: Array.from({length: 30}, (_, i) => (i === 29 ? 6 : i === 28 ? 5 : 2 + (i * 3) % 5)), funil_30_dias: {abordados: 140, responderam: 31, leads: 19, resultados: 5}}],
+  frentes: [
+    {frente: 1, negocio: 'rxsync', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 50, resultados: 2},
+    {frente: 2, negocio: 'rxsync', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 34, resultados: 0},
+    {frente: 3, negocio: 'avx', estado: 'freada', amostra_minima: 40, resultados_meta: 1, meta_por: 'diretora', meta_em: '2026-12-04', contatos: 21, resultados: 0}],
+  verba: {gasto_hoje: 2, gasto_mes: 18, verba_mes: 150, teto_dia: 7, por_dia: [3, 4, 4, 4, 2]}
+};
+const NADA = structuredClone(NUMEROS);
+Object.assign(NADA.esperam, {conversas: 0, lotes: 0, plano: 0, frentes_freadas: 0});
+NADA.empresa.frentes_freadas = 0; NADA.empresa.frentes_ativas = 3; NADA.frentes[2].estado = 'ativa';
+const FALTANDO = {em: '2026-12-05T15:20', esperam: {conversas: 1}, empresa: {cerca: 'ligada'}, marcas: [{marca: 'rxsync'}], frentes: [], verba: {}};
+
+let n = 0;
+const caso = async (nome, f) => { await f(); n++; console.log('✅ ' + nome); };
+
+// Um navegador por caso: a página, o 84 imitado (resposta por pedido) e o que foi pedido.
+const abrir = async ({guardado = {}, respostas, movimento = 'no-preference'} = {}) => {
+  const navegador = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+  const ctx = await navegador.newContext({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1, reducedMotion: movimento});
+  const pagina = await ctx.newPage();
+  const pedidos = [], hosts = new Set(), console_ = [];
+  // O aviso de desempenho do driver de GL do teste (o SwiftShader, quando a foto lê a tela) não é da página.
+  // O "sem rede" imitado (o pedido ao endereço de teste cortado) aparece no console como a falha do próprio pedido: é o
+  // navegador contando o que o teste fez, não um erro da página.
+  pagina.on('console', m => { if (!['error', 'warning'].includes(m.type()) || /GL Driver Message \(OpenGL, Performance/.test(m.text())) return;
+    if (m.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' && new URL(m.location().url || 'http://x').host === HOST) return;
+    console_.push(m.type() + ': ' + m.text()); });
+  pagina.on('pageerror', e => console_.push('pageerror: ' + e.message));
+  pagina.on('request', q => hosts.add(new URL(q.url()).host));
+  if (process.env.TRES) await pagina.route(TRES, r => r.fulfill({status: 200, contentType: 'text/javascript', headers: {'Access-Control-Allow-Origin': '*'}, body: fs.readFileSync(process.env.TRES)}));
+  const fila = [...(respostas || [])];
+  await pagina.route(`https://${HOST}/**`, async r => {
+    const q = r.request(), cors = {'Access-Control-Allow-Origin': new URL(PAGINA).origin, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type'};
+    if (q.method() === 'OPTIONS') return r.fulfill({status: 204, headers: cors});
+    const corpo = q.postDataJSON(); pedidos.push({url: q.url(), corpo});
+    const resp = typeof fila[0] === 'function' ? fila[0](corpo) : fila[0];
+    if (fila.length > 1) fila.shift();
+    if (resp === 'rede') return r.abort('internetdisconnected');
+    return r.fulfill({status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(resp)});
+  });
+  await pagina.addInitScript(g => { for (const [k, v] of Object.entries(g)) localStorage.setItem('painel.' + k, v); }, guardado);
+  await pagina.clock.install({time: new Date('2026-12-05T18:20:00Z')});
+  await pagina.goto(PAGINA);
+  const fim = async () => {
+    assert.deepEqual(console_, [], 'o console');
+    for (const h of hosts) assert.ok([new URL(PAGINA).host, HOST, 'cdnjs.cloudflare.com'].includes(h), 'pedido a outro endereço: ' + h);
+    for (const p of pedidos) { assert.equal(p.url, ENDERECO, 'o endereço do pedido'); }
+    await navegador.close();
+  };
+  return {pagina, pedidos, fim, fila};
+};
+const visivel = (pagina, sel) => pagina.locator(sel).waitFor({state: 'visible', timeout: 5000});
+const classe = (pagina, c) => pagina.evaluate(c => document.getElementById('tv').classList.contains(c), c);
+const guardado = (pagina, k) => pagina.evaluate(k => localStorage.getItem('painel.' + k), k);
+const anda = (pagina, ms) => pagina.clock.runFor(ms);
+const foto = async (pagina, nome) => { if (CAPTURAS) await pagina.screenshot({path: path.join(CAPTURAS, nome + '.png')}); };
+
+// Nada cortado a 1920 por 1080: cada texto cabe na própria caixa e tudo fica dentro da TV.
+const nadaCortado = async pagina => {
+  const ruins = await pagina.evaluate(() => {
+    const tv = document.getElementById('tv').getBoundingClientRect(), out = [];
+    const sels = ['.kpi', '.kpi b', '.kpi span', '.caixa h2', '.nums div', '.funil div', '.fr', '.fr > *', '.marca span', '.rot', '.entrada h1', '.entrada p', '.entrada button', '.cena .cab'];
+    for (const s of sels) for (const el of document.querySelectorAll(s)) {
+      const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden]') || !el.offsetParent) continue;
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') out.push(s + ' corta o texto: ' + el.textContent.trim().slice(0, 40));
+      if (r.left < tv.left - 1 || r.right > tv.right + 1 || r.top < tv.top - 1 || r.bottom > tv.bottom + 1) out.push(s + ' fora da TV: ' + el.textContent.trim().slice(0, 40));
+    }
+    return out;
+  });
+  assert.deepEqual(ruins, []);
+};
+const semLixo = async pagina => { const t = await pagina.locator('#quadro').innerText(); assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(t), 'texto com lixo: ' + t.match(/NaN|undefined|null|Infinity|\[object/)); };
+const txt = (pagina, id) => pagina.locator('#' + id).innerText();
+
+await caso('sem endereço: pede o endereço uma vez, recusa o que não é do painel e guarda só o certo', async () => {
+  const {pagina, pedidos, fim} = await abrir({respostas: [{ok: true}]});
+  await visivel(pagina, '.p-endereco');
+  await foto(pagina, '1-endereco');
+  for (const ruim of ['http://' + HOST + '/webhook/ml-' + '0a'.repeat(24), 'https://exemplo.com/webhook/ml-' + '0a'.repeat(24), `https://${HOST}/webhook/curto`,
+    `https://${HOST}/outro/ml-${'0a'.repeat(24)}`, ENDERECO + '?x=1', `https://alguem@${HOST}/webhook/ml-${'0a'.repeat(24)}`, `https://${HOST}:8443/webhook/ml-${'0a'.repeat(24)}`]) {
+    await pagina.fill('#endereco', ruim); await pagina.click('.p-endereco button[type=submit]');
+    assert.match(await txt(pagina, 'aviso-endereco'), /não é o endereço do painel/, ruim);
+    assert.equal(await guardado(pagina, 'endereco'), null, ruim);
+  }
+  await pagina.fill('#endereco', '  ' + ENDERECO + ' '); await pagina.click('.p-endereco button[type=submit]');
+  assert.equal(await guardado(pagina, 'endereco'), ENDERECO);
+  await visivel(pagina, '.p-pedir');
+  assert.equal(pedidos.length, 0, 'pediu antes do toque');
+  await nadaCortado(pagina);
+  await fim();
+});
+
+await caso('sem sessão: pede o código, a resposta nunca diz se errou ou venceu, e entra com o certo', async () => {
+  const {pagina, pedidos, fim} = await abrir({guardado: {endereco: ENDERECO}, respostas: [
+    {ok: true}, {ok: false, motivo: 'nao_confere'}, {ok: true, sessao: S1, lembranca: L1}, {ok: true, numeros: NUMEROS}]});
+  await visivel(pagina, '.p-pedir');
+  await foto(pagina, '2-pedir-o-codigo');
+  await pagina.click('#b-pedir');
+  await visivel(pagina, '.p-codigo');
+  assert.deepEqual(pedidos[0].corpo, {acao: 'codigo'});
+  await pagina.locator('#codigo').pressSequentially('47');
+  await foto(pagina, '3-digitar-o-codigo');
+  await pagina.locator('#codigo').pressSequentially('1x');
+  assert.equal(await pagina.inputValue('#codigo'), '471', 'só números');
+  await pagina.locator('#codigo').pressSequentially('000');
+  await pagina.waitForFunction(() => document.getElementById('aviso-codigo').textContent.length > 0);
+  assert.deepEqual(pedidos[1].corpo, {acao: 'entrar', codigo: '471000'});
+  const aviso = await txt(pagina, 'aviso-codigo');
+  assert.ok(!/erra|venc|anul|expir|inválid/i.test(aviso), 'o aviso diz o motivo: ' + aviso);
+  await pagina.locator('#codigo').pressSequentially('654321');
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  assert.equal(await guardado(pagina, 'sessao'), S1); assert.equal(await guardado(pagina, 'lembranca'), L1);
+  assert.deepEqual(pedidos[3].corpo, {acao: 'ler', sessao: S1});
+  await nadaCortado(pagina);
+  await fim();
+});
+
+await caso('com sessão: lê de 15 em 15 segundos, e cada número vai ao lugar certo', async () => {
+  const {pagina, pedidos, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 3000);
+  assert.equal(await txt(pagina, 'espera'), '4');
+  assert.equal(await txt(pagina, 'espera-s'), '2 lotes, 1 conversa, 1 frente');
+  assert.equal(await txt(pagina, 'k-hora'), '41');
+  assert.equal(await txt(pagina, 'k-abordados'), '18'); assert.equal(await txt(pagina, 'k-abordados-d'), '+4');
+  assert.equal(await txt(pagina, 'k-leads'), '65'); assert.equal(await txt(pagina, 'k-leads-d'), '+9');
+  assert.equal(await txt(pagina, 'k-reunioes'), '5');
+  assert.equal(await txt(pagina, 'k-teto'), 'R$ 2'); assert.equal(await txt(pagina, 'k-teto-s'), 'de R$ 7 hoje');
+  assert.equal(await txt(pagina, 'hora'), '15:20');
+  assert.equal(await txt(pagina, 'cerca'), 'ligada · 2 ativas, 1 freada');
+  const neg = await pagina.locator('#negocios .caixa').allInnerTexts();
+  assert.match(neg[0], /^RXSync/); assert.match(neg[0], /3\s*reuniões, 7 dias/); assert.match(neg[0], /5\s*clínicas acompanhadas/);
+  assert.match(neg[0], /abordadas\s*312/); assert.match(neg[0], /responderam\s*74/); assert.match(neg[0], /leads\s*46\s*\+6/); assert.match(neg[0], /reuniões ou clínicas\s*9/);
+  assert.match(neg[1], /^AVX/); assert.match(neg[1], /4\s*pedidos de orçamento/); assert.match(neg[1], /reuniões com o Jean\s*5/);
+  const fr = await pagina.locator('#frentes .fr').allInnerTexts();
+  assert.match(fr[0], /Frente 1 · RXSync[\s\S]*50\/50[\s\S]*Jean, 03\/12[\s\S]*✓ 2 de 1/);
+  assert.match(fr[1], /Frente 2 · RXSync[\s\S]*34\/50[\s\S]*0 de 1/);
+  assert.match(fr[2], /Frente 3 · AVX[\s\S]*21\/40[\s\S]*Diretora, 04\/12[\s\S]*■ freada/);
+  assert.equal(await txt(pagina, 'verba-n'), 'R$ 18'); assert.equal(await txt(pagina, 'verba-s'), 'de R$ 150 gastos'); assert.equal(await txt(pagina, 'mes'), 'dezembro');
+  assert.match(await pagina.locator('#g-verba').innerHTML(), /no dia 31/);
+  const rot = await pagina.locator('.rot:not(.fora)').allInnerTexts();
+  assert.ok(rot.some(t => /Maria\s*73/.test(t) && /lendo uma resposta/.test(t)), rot.join(' | '));
+  assert.ok(rot.some(t => /Supervisora\s*31/.test(t) && !/\n/.test(t.trim())), 'a que espera fica sem a linha');
+  // as passagens tocam com 15 s de atraso, e a leitura seguinte vem 15 s depois
+  await anda(pagina, 12500);
+  await foto(pagina, '4-normal');
+  assert.equal(pedidos.length, 2);
+  assert.deepEqual(pedidos[1].corpo, {acao: 'ler', sessao: S1});
+  await nadaCortado(pagina); await semLixo(pagina);
+  await fim();
+});
+
+await caso('a sessão vencida renova pela lembrança, que muda; sem lembrança, volta ao código', async () => {
+  let r = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [
+    {ok: false, motivo: 'nao_confere'}, {ok: true, sessao: S2, lembranca: L2}, {ok: true, numeros: NUMEROS}]});
+  await r.pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  assert.deepEqual(r.pedidos.map(p => p.corpo), [{acao: 'ler', sessao: S1}, {acao: 'renovar', lembranca: L1}, {acao: 'ler', sessao: S2}]);
+  assert.equal(await guardado(r.pagina, 'sessao'), S2); assert.equal(await guardado(r.pagina, 'lembranca'), L2);
+  await r.fim();
+  r = await abrir({guardado: {endereco: ENDERECO, sessao: S1}, respostas: [{ok: false, motivo: 'nao_confere'}]});
+  await visivel(r.pagina, '.p-pedir');
+  assert.equal(await guardado(r.pagina, 'sessao'), null);
+  await r.fim();
+  r = await abrir({guardado: {endereco: ENDERECO, lembranca: L1}, respostas: [{ok: false, motivo: 'nao_confere'}]});
+  await visivel(r.pagina, '.p-pedir');
+  assert.deepEqual(r.pedidos[0].corpo, {acao: 'renovar', lembranca: L1});
+  assert.equal(await guardado(r.pagina, 'lembranca'), null);
+  await r.fim();
+});
+
+await caso('sem rede: ficam os últimos números, com a hora deles, e a leitura volta sozinha', async () => {
+  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}, 'rede', 'rede', 'rede', {ok: true, numeros: NUMEROS}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 1000);
+  const antes = await txt(pagina, 'k-abordados');
+  await anda(pagina, 15000);
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('semrede'));
+  await anda(pagina, 20000);
+  assert.equal(await txt(pagina, 'k-abordados'), antes);
+  assert.equal(await txt(pagina, 'hora'), '15:20');
+  assert.match(await txt(pagina, 'hora-s'), /^sem dado novo, há \d+ s$/);
+  assert.equal(await txt(pagina, 'cerca'), 'sem dado novo');
+  await foto(pagina, '5-sem-rede');
+  await nadaCortado(pagina);
+  await anda(pagina, 30000);
+  await pagina.waitForFunction(() => !document.getElementById('tv').classList.contains('semrede'));
+  await fim();
+});
+
+await caso('desligado: diz como ligar e tenta de novo a cada minuto', async () => {
+  const {pagina, pedidos, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: false, motivo: 'desligado'}, {ok: true, numeros: NUMEROS}]});
+  await visivel(pagina, '.p-desligado');
+  assert.match(await pagina.locator('.p-desligado').innerText(), /liga geral\.painel/);
+  assert.equal(await guardado(pagina, 'sessao'), S1, 'o desligado não apaga a sessão');
+  await foto(pagina, '6-desligado');
+  await nadaCortado(pagina);
+  await anda(pagina, 60500);
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  assert.equal(pedidos.length, 2);
+  await fim();
+});
+
+await caso('nada espera o Jean: o número de cima fica sem o vermelho', async () => {
+  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NADA}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 4000);
+  assert.equal(await txt(pagina, 'espera'), '0'); assert.equal(await txt(pagina, 'espera-t'), 'nada espera você');
+  assert.ok(await classe(pagina, 'nada'));
+  await foto(pagina, '7-nada-espera');
+  await fim();
+});
+
+await caso('muita coisa esperando e números grandes: nada corta', async () => {
+  const muito = structuredClone(NUMEROS);
+  Object.assign(muito.esperam, {conversas: 12, lotes: 10, plano: 1, frentes_freadas: 3});
+  muito.marcas.forEach(m => { m.abordados_hoje = 128; m.leads_30_dias = 1460; m.reunioes_proximos_7_dias = 31; m.quarto = 240; m.funil_30_dias = {abordados: 3120, responderam: 740, leads: 1460, resultados: 99}; });
+  muito.empresa.passos_ultima_hora = 1240; Object.values(muito.empresa.papeis).forEach(p => { p.passos = 1873; });
+  Object.assign(muito.verba, {gasto_hoje: 148, teto_dia: 150, gasto_mes: 1499, verba_mes: 1500});
+  muito.frentes.forEach(f => { f.contatos = 1200; f.amostra_minima = 1500; f.resultados = 120; f.resultados_meta = 150; f.frente = 1234; });
+  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: muito}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 3000);
+  assert.equal(await txt(pagina, 'espera'), '26'); assert.match(await txt(pagina, 'espera-s'), /^10 lotes(, 12 conversas)? e mais (4|16)$/);
+  await nadaCortado(pagina); await semLixo(pagina);
+  await fim();
+});
+
+await caso('o número que não veio vira "—", nunca um número inventado', async () => {
+  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: FALTANDO}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 2000);
+  for (const id of ['espera', 'k-hora', 'k-abordados', 'k-leads', 'k-reunioes', 'k-teto', 'verba-n']) assert.equal(await txt(pagina, id), '—', id);
+  assert.ok(await classe(pagina, 'nada'), 'o traço ficou no vermelho');
+  assert.equal(await txt(pagina, 'hora'), '15:20');
+  const neg = await pagina.locator('#negocios .caixa').allInnerTexts();
+  assert.ok(neg.every(t => !/\d/.test(t.replace(/[37] e 30 dias|7 dias/g, ''))), 'número inventado: ' + neg.join(' | '));
+  const rot = await pagina.locator('.rot:not(.fora)').allInnerTexts();
+  assert.ok(rot.every(t => /—/.test(t)), rot.join(' | '));
+  await foto(pagina, '8-numeros-que-faltam');
+  await nadaCortado(pagina); await semLixo(pagina);
+  await fim();
+});
+
+await caso('movimento reduzido: o quadro não desliza e a cena não gira', async () => {
+  const {pagina, fim} = await abrir({movimento: 'reduce', guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  assert.ok(await classe(pagina, 'reduzido'));
+  assert.equal(await pagina.evaluate(() => getComputedStyle(document.getElementById('quadro')).animationName), 'none');
+  await anda(pagina, 2000);
+  const a = await pagina.evaluate(() => JSON.stringify(document.getElementById('cena').medida.map(m => m.bola)));
+  await anda(pagina, 5000);
+  const b = await pagina.evaluate(() => JSON.stringify(document.getElementById('cena').medida.map(m => m.bola)));
+  assert.equal(a, b, 'a cena girou');
+  await foto(pagina, '9-movimento-reduzido');
+  await fim();
+});
+
+await caso('o arquivo da página não tem endereço de servidor, número de telefone nem estilo escrito no HTML', async () => {
+  const todos = ['index.html', 'assets/painel.js', 'assets/painel.css', 'README.md'].map(f => fs.readFileSync(path.join(RAIZ, f), 'utf8')).join('\n');
+  assert.ok(!/https?:\/\/[a-z0-9.-]+\.sslip\.io/i.test(todos), 'um endereço do sslip.io');
+  assert.ok(!/\(\d{2}\)\s?9?\d{4}-?\d{4}|\+55\s?\d{2}|\b\d{2}\s9\d{4}-\d{4}\b/.test(todos), 'algo como um telefone');
+  assert.ok(!/style="/.test(todos.replace(/style=""/g, '')), 'estilo escrito no HTML (a CSP não deixa)');
+  const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+  assert.match(html, /integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1\/ey98U3t2vZ0qQ==" crossorigin="anonymous"/);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(html, /connect-src https:\/\/\*\.sslip\.io;/);
+});
+
+servidor.close();
+console.log(`\n${n} casos da página do painel.`);
