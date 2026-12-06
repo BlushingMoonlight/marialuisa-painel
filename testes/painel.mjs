@@ -243,6 +243,28 @@ await caso('desligado: diz como ligar e tenta de novo a cada minuto', async () =
   await fim();
 });
 
+await caso('sem rede antes da primeira leitura: mostra o problema e tenta de novo sozinho a cada minuto', async () => {
+  const {pagina, pedidos, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: ['rede', {ok: true, numeros: NUMEROS}]});
+  await visivel(pagina, '.p-problema');
+  await anda(pagina, 60500);
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  assert.equal(pedidos.length, 2);
+  await fim();
+});
+
+await caso('a chave herdada do objeto (toString, constructor) não vira texto: só a lista fixa', async () => {
+  const n = JSON.parse(JSON.stringify(NUMEROS));
+  for (const p of Object.values(n.empresa.papeis || {})) if (p && typeof p === 'object') p.agora = 'toString';
+  for (const f of n.frentes || []) { f.meta_por = 'constructor'; f.negocio = 'toString'; }
+  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: n}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 3000);
+  const t = await pagina.locator('#tv').innerText();
+  assert.ok(!/native code|function /.test(t), 'a chave herdada apareceu');
+  await semLixo(pagina);
+  await fim();
+});
+
 await caso('nada espera o Jean: o número de cima fica sem o vermelho', async () => {
   const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NADA}]});
   await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));

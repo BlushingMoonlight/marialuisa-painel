@@ -5,7 +5,11 @@
 // que vão sempre no corpo do pedido, nunca no endereço.
 'use strict';
 (() => {
+// Fora de qualquer moldura: a CSP numa meta não aceita frame-ancestors, e o GitHub Pages não deixa pôr o cabeçalho.
+if (window.top !== window.self) { window.top.location = window.self.location.href; return; }
 const $ = id => document.getElementById(id);
+// Só o que é da lista fixa (trava 70): nunca uma chave herdada do objeto, como toString.
+const daLista = (lista, chave) => typeof chave === 'string' && Object.hasOwn(lista, chave) ? lista[chave] : undefined;
 const tv = $('tv');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -63,6 +67,8 @@ const casas = () => { const v = $('codigo').value; [...$('digitos').querySelecto
 let leitura = null, desligadoTimer = null;
 const parar = () => { clearTimeout(leitura); leitura = null; clearTimeout(desligadoTimer); desligadoTimer = null; };
 const desligado = () => { parar(); mostrar('desligado'); desligadoTimer = setTimeout(comecar, 60000); };
+// O problema sem números (a TV ligou antes do Wi-Fi, o n8n reiniciou): tenta de novo sozinho a cada minuto.
+const problema = msg => { parar(); mostrar('problema', msg); desligadoTimer = setTimeout(comecar, 60000); };
 
 // Começa: sem endereço, pede o endereço; com sessão, lê; com lembrança, renova; sem as duas, pede o código.
 const comecar = async () => {
@@ -83,9 +89,9 @@ const renovar = async () => {
   if (r.motivo === 'desligado') return desligado();
   if (r.rede) { // sem rede: a lembrança fica; o quadro (se já tinha números) fica com os últimos, e tenta de novo em 15 s
     if (ultimo) { semRede(true); leitura = setTimeout(renovar, 15000); return; }
-    return mostrar('problema');
+    return problema();
   }
-  if (r.endereco) return mostrar('problema', 'O endereço guardado não respondeu como o painel. Confira ou troque o endereço.');
+  if (r.endereco) return problema('O endereço guardado não respondeu como o painel. Confira ou troque o endereço.');
   guarda.gravar('lembranca', null);
   mostrar('pedir');
 };
@@ -104,7 +110,7 @@ const ler = async () => {
   } else if (r.motivo === 'desligado') return desligado();
   else if (r.motivo === 'nao_confere') return renovar();
   else if (r.rede || r.endereco) {
-    if (!ultimo) return mostrar('problema', r.endereco ? 'O endereço guardado não respondeu como o painel. Confira ou troque o endereço.' : undefined);
+    if (!ultimo) return problema(r.endereco ? 'O endereço guardado não respondeu como o painel. Confira ou troque o endereço.' : undefined);
     semRede(true);
   }
   leitura = setTimeout(ler, 15000);
@@ -275,12 +281,12 @@ const frentes = lista => {
   if (!mostra.length) { el.innerHTML = '<div class="fr"><b class="falta">—</b><div class="meio"></div><span class="quem">nenhuma frente</span><span class="res falta">—</span></div>'; return; }
   el.innerHTML = mostra.map(f => {
     const freada = f.estado === 'freada', meta = int(f.resultados_meta), res = int(f.resultados), batida = !freada && meta != null && meta > 0 && res != null && res >= meta;
-    const neg = MARCAS[f.negocio]?.nome || '—', em = typeof f.meta_em === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.meta_em) ? f.meta_em.slice(8, 10) + '/' + f.meta_em.slice(5, 7) : '—';
+    const neg = daLista(MARCAS, f.negocio)?.nome || '—', em = typeof f.meta_em === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.meta_em) ? f.meta_em.slice(8, 10) + '/' + f.meta_em.slice(5, 7) : '—';
     const c = int(f.contatos), a = int(f.amostra_minima);
     return `<div class="fr ${freada ? 'freada' : batida ? 'batida' : ''}">
      <b>Frente ${NUM(f.frente) ? int(f.frente) : '—'} · ${esc(neg)}</b>
      <div class="meio"><div class="trilho"><i></i></div><span class="conta">${c ?? '—'}/${a ?? '—'}</span></div>
-     <span class="quem">${esc(META_POR[f.meta_por] || '—')}, ${esc(em)}</span>
+     <span class="quem">${esc(daLista(META_POR, f.meta_por) || '—')}, ${esc(em)}</span>
      <span class="res">${freada ? '■ freada' : (batida ? '✓ ' : '') + (res ?? '—') + ' de ' + (meta ?? '—')}</span>
     </div>`;
   }).join('');
@@ -474,8 +480,8 @@ const cena = (() => {
     const agora = performance.now();
     PAPEIS.forEach(id => { const n = porId[id], p = papeis[id] || {};
       n.hoje = NUM(p.passos) ? int(p.passos) : null;
-      const tipo = typeof p.agora === 'string' && (FAZ[p.agora] || p.agora === 'esperando') ? p.agora : null;
-      if (tipo && tipo !== 'esperando') { n.faz = FAZ[tipo]; n.fazAte = Infinity; n.ate = Math.max(n.ate, agora + 2600); }
+      const tipo = typeof p.agora === 'string' && (daLista(FAZ, p.agora) || p.agora === 'esperando') ? p.agora : null;
+      if (tipo && tipo !== 'esperando') { n.faz = daLista(FAZ, tipo); n.fazAte = Infinity; n.ate = Math.max(n.ate, agora + 2600); }
       else if (n.fazAte === Infinity) n.fazAte = agora + 5000; // o que fazia fica 5 s depois de parar (DEC-295)
       n.tipo = tipo || 'esperando'; });
     (Array.isArray(emp.ligacoes_hoje) ? emp.ligacoes_hoje : []).forEach(l => { if (NOS_OK.has(l?.de) && NOS_OK.has(l?.para) && NUM(l.quantas)) { const k = l.de + '>' + l.para; if (ligacao(k)) fluxo[k] = l.quantas; } });
