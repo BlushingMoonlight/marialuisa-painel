@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self'; connect-src https://*.sslip.io; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Painel de TV</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/painel.css">
+</head>
+<body>
+<div class="tv tela-carregando" id="tv">
+ <div class="quadro" id="quadro" aria-live="off">
+  <header class="topo">
+    <div class="kpi espera c6"><b id="espera" class="falta">—</b><div><strong id="espera-t">esperam você</strong><span id="espera-s"></span></div></div>
+    <div class="kpi c3"><div class="linha"><b id="k-hora" class="falta">—</b><svg class="spark" id="spark" preserveAspectRatio="none" aria-hidden="true"></svg></div><span>passos, 1 hora</span></div>
+    <div class="kpi c3"><div class="linha"><b id="k-abordados" class="falta">—</b><span class="d sobe" id="k-abordados-d"></span></div><span>abordados hoje</span></div>
+    <div class="kpi c3"><div class="linha"><b id="k-leads" class="falta">—</b><span class="d sobe" id="k-leads-d"></span></div><span>leads, 30 dias</span></div>
+    <div class="kpi c3"><div class="linha"><b id="k-reunioes" class="falta">—</b></div><span>reuniões, 7 dias</span></div>
+    <div class="kpi teto c3"><div class="linha"><b id="k-teto" class="falta">—</b></div><span id="k-teto-s">teto de hoje</span><div class="barra" id="k-teto-barra"><i id="k-teto-b"></i></div></div>
+    <div class="kpi hora c3"><b id="hora">—</b><span id="hora-s"></span></div>
+  </header>
+
+  <section class="caixa cena c12" id="cena">
+    <div class="cab"><span>A empresa agora</span><small class="cerca" id="cerca"></small></div>
+    <canvas id="tela"></canvas>
+    <div class="rotulos" id="rotulos"></div>
+    <div class="semdesenho" id="semdesenho">Este navegador não desenha a cena 3D; os números seguem valendo.</div>
+  </section>
+
+  <section class="negocios" id="negocios"></section>
+
+  <section class="baixo">
+    <div class="caixa c12"><h2>As frentes <small id="frentes-s">contatos e resultados contra a meta</small></h2><div class="frentes" id="frentes"></div></div>
+    <div class="caixa c6"><h2>Passos por hora <small>hoje</small></h2><div class="lado"><div class="fig" id="g-horas"></div><div class="marca" id="marca"></div></div></div>
+    <div class="caixa c6"><h2>Verba do mês <small id="mes"></small></h2><div class="nums um"><div><b id="verba-n" class="falta">—</b><span id="verba-s"></span></div></div><div class="fig" id="g-verba"></div></div>
+  </section>
+ </div>
+
+ <div class="entrada" id="entrada">
+  <section class="p-endereco" aria-labelledby="t-endereco">
+   <h1 id="t-endereco">Esta TV ainda não sabe o endereço do painel</h1>
+   <p>Cole aqui, uma vez só, o endereço completo do painel, guardado no gerenciador de senhas.</p>
+   <form id="f-endereco" autocomplete="off">
+    <label for="endereco">O endereço do painel</label>
+    <input class="campo" id="endereco" type="url" inputmode="url" spellcheck="false" autocapitalize="off" required>
+    <p class="aviso" id="aviso-endereco" role="alert"></p>
+    <div class="botoes"><button type="submit">Guardar o endereço</button></div>
+   </form>
+  </section>
+  <section class="p-pedir" aria-labelledby="t-pedir">
+   <h1 id="t-pedir">Esta TV ainda não entrou</h1>
+   <p>O código vai para o seu WhatsApp. Ele vale 10 minutos.</p>
+   <p class="aviso" id="aviso-pedir" role="alert"></p>
+   <div class="botoes"><button type="button" id="b-pedir">Pedir o código</button></div>
+   <button type="button" class="leve" data-trocar>Trocar o endereço</button>
+  </section>
+  <section class="p-codigo" aria-labelledby="t-codigo">
+   <h1 id="t-codigo">Digite o código do WhatsApp</h1>
+   <form id="f-codigo" autocomplete="off">
+    <div class="digitos" id="digitos"><span></span><span></span><span></span><span></span><span></span><span></span>
+     <input id="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="O código de 6 números"></div>
+    <p class="aviso" id="aviso-codigo" role="alert"></p>
+    <p>Depois, esta TV fica lembrada e entra sozinha.</p>
+   </form>
+   <button type="button" class="leve" id="b-outro">Pedir outro código</button>
+  </section>
+  <section class="p-desligado" aria-labelledby="t-desligado">
+   <h1 id="t-desligado">O painel está desligado</h1>
+   <p>Para ligar, peça à Maria <code>liga geral.painel</code> e responda <code>pode</code>. Esta TV tenta de novo a cada minuto.</p>
+   <div class="botoes"><button type="button" id="b-desligado">Tentar agora</button></div>
+  </section>
+  <section class="p-problema" aria-labelledby="t-problema">
+   <h1 id="t-problema">O painel não respondeu</h1>
+   <p id="problema-s">Confira a internet desta TV ou o endereço guardado.</p>
+   <div class="botoes"><button type="button" id="b-problema">Tentar de novo</button></div>
+   <button type="button" class="leve" data-trocar>Trocar o endereço</button>
+  </section>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="assets/painel.js"></script>
+</body>
+</html>
