@@ -234,8 +234,8 @@ const desenhar = n => {
   $('k-teto-b').style.height = hoje != null && teto ? Math.min(100, hoje / teto * 100) + '%' : '0%';
   $('k-teto-barra').classList.toggle('perto', hoje != null && teto > 0 && hoje / teto >= .8);
   // A cerca, na nota da cena.
-  // a nota do título fica curta (o título é longo): o estado da cerca; a hora e as frentes vão na primeira linha do "agora"
-  $('cerca').textContent = emp.cerca === 'ligada' ? 'ligada'
+  const at = int(emp.frentes_ativas), fr = int(emp.frentes_freadas);
+  $('cerca').textContent = emp.cerca === 'ligada' ? 'ligada' + (at != null ? ' · ' + plural(at, 'ativa', 'ativas') : '') + (fr ? ', ' + plural(fr, 'freada', 'freadas') : '')
     : emp.cerca === 'pausada' ? 'pausada' : emp.cerca === 'sem_cerca' ? 'sem cerca' : '—';
   tv.classList.toggle('cerca-desligada', emp.cerca !== 'ligada');
   negocios(marcas); frentes(Array.isArray(n.frentes) ? n.frentes : []);
@@ -274,7 +274,7 @@ const negocios = marcas => {
   });
 };
 
-// As frentes: o nicho e a cidade (da cerca do Jean, DEC-444; sem eles, o número e o negócio), os contatos medidos contra
+// As frentes: o nicho e a cidade (da cerca do Jean, DEC-447; sem eles, o número e o negócio), os contatos medidos contra
 // a amostra mínima, quem pôs a meta e quando, e os resultados contra a meta; até 6 na TV (a nota do título diz quantas
 // ficaram de fora).
 const NICHO = /^[a-z_]{2,40}$/, CIDADE = /^[\p{L}][\p{L} .'-]{1,79}$/u;
@@ -300,7 +300,7 @@ const frentes = lista => {
   mostra.forEach((f, i) => { const c = int(f.contatos), a = int(f.amostra_minima); el.children[i].querySelector('.trilho i').style.width = c != null && a ? Math.min(100, c / a * 100) + '%' : '0%'; });
 };
 
-// ---------- o que está acontecendo agora (DEC-444; a lista fixa da seção 3.4 do fluxo) ----------
+// ---------- o que está acontecendo agora (DEC-447; a lista fixa da seção 3.4 do fluxo) ----------
 // Só estados da lista, horas e contagens: o estado que não está na lista não aparece, e o texto é sempre o desta página.
 const HORA = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const quando = (v, hojeEm) => { // "às 13h00", ou "às 13h00 de 15/12" quando não é hoje
@@ -313,53 +313,55 @@ const conta = (n, um, varios) => NUM(n) ? plural(int(n), um, varios) : null;
 const agora = (a, esp, emp) => {
   const el = $('agora');
   if (!a || typeof a !== 'object') { el.innerHTML = '<li class="falta">—</li>'; return; }
-  const em = numeros.em, q = v => quando(v, em), linhas = [];
-  const li = (html, cls = '') => linhas.push(`<li${cls ? ` class="${cls}"` : ''}>${html}</li>`);
-  // Linha 1: a cerca.
-  if (a.parar_tudo === true) li('Parar tudo ligado: nada sai até você retomar', 'atencao');
-  if (a.cerca === 'sem_cerca') li('Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”');
-  else if (a.cerca === 'pausada') li((a.pausada_por === 'parar_tudo' ? 'Cerca pausada pelo “parar tudo”' : a.pausada_por === 'jean' ? 'Cerca pausada por você' : 'Cerca pausada') + (q(a.cerca_desde) ? ' às ' + q(a.cerca_desde) : ''));
-  else if (a.cerca === 'ligada') li('Cerca ligada' + (q(a.cerca_desde) ? ' às ' + q(a.cerca_desde) : '')
-    + (NUM(emp.frentes_ativas) ? ' · ' + conta(emp.frentes_ativas, 'frente ativa', 'frentes ativas') : ''));
+  // No máximo 3 linhas, na faixa própria: 1) a cerca, com o que pede atenção; 2) o plano, com as sondagens; 3) o trabalho
+  // do dia, com um plano valendo, ou o que vem depois, sem ele.
+  const em = numeros.em, q = v => quando(v, em), as = v => q(v) ? ' às ' + q(v) : '', linhas = [];
+  const li = (partes, cls = '') => { const t = partes.filter(Boolean).join(' · '); if (t) linhas.push(`<li${cls ? ` class="${cls}"` : ''}>${t}</li>`); };
+  const ate = horaCurta(a.janela_fim) ? ', até as ' + horaCurta(a.janela_fim) : '';
+  // Linha 1: a cerca e o que pede atenção.
+  const atencao = [NUM(emp.frentes_freadas) && emp.frentes_freadas > 0 ? `${conta(emp.frentes_freadas, 'freada', 'freadas')}, só você retoma` : null,
+    NUM(a.falhas_abertas) && a.falhas_abertas > 0 ? conta(a.falhas_abertas, 'falha aberta', 'falhas abertas') : null];
+  const cerca = a.cerca === 'sem_cerca' ? 'Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”'
+    : a.cerca === 'pausada' ? (a.pausada_por === 'parar_tudo' ? 'Cerca pausada pelo “parar tudo”' : a.pausada_por === 'jean' ? 'Cerca pausada por você' : 'Cerca pausada') + as(a.cerca_desde)
+    : a.cerca === 'ligada' ? 'Cerca ligada' + as(a.cerca_desde) + (NUM(emp.frentes_ativas) ? ' · ' + conta(emp.frentes_ativas, 'ativa', 'ativas') : '') : null;
+  li([a.parar_tudo === true ? 'Parar tudo ligado: nada sai até você retomar' : null, cerca, ...atencao],
+    a.parar_tudo === true || atencao.some(Boolean) ? 'atencao' : '');
   if (a.cerca !== 'ligada') { el.innerHTML = linhas.join('') || '<li class="falta">—</li>'; return; }
-  // Linha 2: o plano da Diretora e as sondagens.
+  // Linha 2: o plano da Diretora, as sondagens e, sem plano valendo, o que vem depois.
   const p = a.plano && typeof a.plano === 'object' ? a.plano : null, nP = p && NUM(p.numero) ? int(p.numero) : null;
-  const N = nP == null ? 'Plano' : `Plano ${nP}`, as = v => q(v) ? ' às ' + q(v) : '';
+  const N = nP == null ? 'Plano' : `Plano ${nP}`;
   const PLANO = {
     pedido: () => p.caminho === 'batch'
-      ? `${N} pedido à Diretora${as(p.pedido_em)} · esperando o lote da Anthropic (de minutos a 1 hora)`
+      ? `${N} pedido à Diretora${as(p.pedido_em)} · no lote da Anthropic (de minutos a 1 h)`
       : `${N} pedido à Diretora${as(p.pedido_em)}: ela está escrevendo`,
-    proposta: () => `${N} pronto${as(p.feito_em)}: espera o seu “pode” ou o veto`,
+    proposta: () => `${N} pronto${as(p.feito_em)}, espera seu “pode” ou veto`,
     valendo: () => `${N} valendo` + (q(p.decidido_em || p.feito_em) ? ' desde ' + q(p.decidido_em || p.feito_em) : ''),
     vetado: () => `${N} vetado${as(p.decidido_em)}: a Diretora refaz na próxima rodada`,
-    recusado: () => `${N} recusado pelo banco${as(p.feito_em)} (fora da cerca): a Diretora refaz na próxima rodada`,
+    recusado: () => `${N} recusado${as(p.feito_em)} (fora da cerca): a Diretora refaz na próxima rodada`,
     falhou: () => `${N} sem resposta boa: a Diretora tenta de novo mais tarde`,
     substituido: () => `${N} substituído`
   };
-  let plano = !p ? 'Plano: a Diretora recebe o pedido na próxima rodada (de hora em hora)' : daLista(PLANO, p.estado)?.() || null;
+  const plano = !p ? 'Plano: a Diretora recebe o pedido na próxima rodada (de hora em hora)' : daLista(PLANO, p.estado)?.() || null;
   const sond = NUM(a.sondagens_pedidas) && a.sondagens_pedidas > 0
     ? `${a.sondagens_pedidas === 1 ? '1 sondagem pedida' : int(a.sondagens_pedidas) + ' sondagens pedidas'}${as(a.sondagem_pedida_em)}` : null;
-  if (plano || sond) li([plano, sond].filter(Boolean).join(' · '), p?.estado === 'proposta' ? 'atencao' : '');
-  // Linha 3: o trabalho do dia (com um plano valendo), ou o que vem depois.
-  const ate = horaCurta(a.janela_fim) ? ', até as ' + horaCurta(a.janela_fim) : '';
-  if (!NUM(a.plano_valendo)) li('Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate, 'depois');
-  else {
+  const valendo = NUM(a.plano_valendo);
+  li([plano, sond], p?.estado === 'proposta' ? 'atencao' : '');
+  // Linha 3: sem plano valendo, o que vem depois.
+  if (!valendo) li(['Depois: a pesquisa (a cada 15 min) e o 1º lote de abordagens' + ate], 'depois');
+  // Linha 3: o trabalho do dia (com um plano valendo; o primeiro que vale, na ordem da seção 3.4 do fluxo).
+  if (valendo) {
     const VERBA = {ia_dia: 'Teto da IA do dia atingido: tudo parado até a meia-noite', ia_mes: 'Teto da IA do mês atingido: tudo parado até o mês virar ou o teto mudar',
       cerca_dia: 'Teto do dia da empresa atingido: o trabalho volta amanhã', cerca_mes: 'Verba do mês da empresa no fim: o trabalho para até o mês virar ou a verba mudar'};
-    const fila = int(a.na_fila) || 0, saiu = int(a.saidas_hoje) || 0;
-    if (daLista(VERBA, a.verba)) li(daLista(VERBA, a.verba), 'atencao');
-    else if (a.janela === 'fora') li('Fora do horário da cerca: ' + (horaCurta(a.janela_volta) ? 'volta às ' + horaCurta(a.janela_volta) : 'volta no próximo dia dela'));
-    else if (fila > 0 || saiu > 0) li(`Abordagens: ${saiu} ${saiu === 1 ? 'saiu' : 'saíram'} hoje${saiu && q(a.ultima_saida_em) ? ' (a última às ' + q(a.ultima_saida_em) + ')' : ''}, ${fila} na fila${ate}`);
-    else if (NUM(a.lotes_do_dia) && a.lotes_do_dia > 0) li(`Lote do dia montado${as(a.lote_do_dia_em)}, com ${conta(a.lote_contatos, 'mensagem', 'mensagens') || '— mensagens'}` + (NUM(esp.lotes) && esp.lotes > 0 ? ' · esperando a sua aprovação' : ''), NUM(esp.lotes) && esp.lotes > 0 ? 'atencao' : '');
-    else if (NUM(a.pesquisas_no_lote) && a.pesquisas_no_lote > 0) li(`Pesquisa das empresas no lote da Anthropic${q(a.pesquisa_enviada_em) ? ' desde ' + q(a.pesquisa_enviada_em) : ''} · esperando as fichas`);
-    else if (q(a.pesquisa_lida_em)) li(`Fichas lidas às ${q(a.pesquisa_lida_em)} · o lote do dia sai na próxima rodada (a cada 15 min)`);
-    else if (q(a.pesquisa_pedida_em)) li(`Pesquisa das empresas pedida às ${q(a.pesquisa_pedida_em)}`);
-    else li('Próximo: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate);
+    const fila = int(a.na_fila) || 0, saiu = int(a.saidas_hoje) || 0, aprovar = NUM(esp.lotes) && esp.lotes > 0;
+    if (daLista(VERBA, a.verba)) li([daLista(VERBA, a.verba)], 'atencao');
+    else if (a.janela === 'fora') li(['Fora do horário da cerca: ' + (horaCurta(a.janela_volta) ? 'volta às ' + horaCurta(a.janela_volta) : 'volta no próximo dia dela')]);
+    else if (fila > 0 || saiu > 0) li([`Abordagens: ${saiu} ${saiu === 1 ? 'saiu' : 'saíram'} hoje${saiu && q(a.ultima_saida_em) ? ' (a última às ' + q(a.ultima_saida_em) + ')' : ''}, ${fila} na fila${ate}`]);
+    else if (NUM(a.lotes_do_dia) && a.lotes_do_dia > 0) li([`Lote do dia montado${as(a.lote_do_dia_em)}, com ${conta(a.lote_contatos, 'mensagem', 'mensagens') || '— mensagens'}`, aprovar ? 'esperando a sua aprovação' : null], aprovar ? 'atencao' : '');
+    else if (NUM(a.pesquisas_no_lote) && a.pesquisas_no_lote > 0) li([`Pesquisa das empresas no lote da Anthropic${q(a.pesquisa_enviada_em) ? ' desde ' + q(a.pesquisa_enviada_em) : ''}`, 'esperando as fichas']);
+    else if (q(a.pesquisa_lida_em)) li([`Fichas lidas às ${q(a.pesquisa_lida_em)}`, 'o lote do dia sai na próxima rodada (a cada 15 min)']);
+    else if (q(a.pesquisa_pedida_em)) li([`Pesquisa das empresas pedida às ${q(a.pesquisa_pedida_em)}`]);
+    else li(['Próximo: a pesquisa (a cada 15 min) e o 1º lote de abordagens' + ate]);
   }
-  // Linha 4: o que pede atenção.
-  const at = [NUM(emp.frentes_freadas) && emp.frentes_freadas > 0 ? `${conta(emp.frentes_freadas, 'frente freada', 'frentes freadas')}: só você retoma` : null,
-    NUM(a.falhas_abertas) && a.falhas_abertas > 0 ? `${conta(a.falhas_abertas, 'falha aberta', 'falhas abertas')} no registro técnico` : null].filter(Boolean);
-  if (at.length) li(at.join(' · '), 'atencao');
   el.innerHTML = linhas.join('');
 };
 
@@ -568,9 +570,8 @@ const cena = (() => {
   const sobre = (a, b, f = 0) => a.x - f < b.x + b.w && b.x - f < a.x + a.w && a.y - f < b.y + b.h && b.y - f < a.y + a.h;
   // Os rótulos em duas faixas nas bordas da cena, ligados à esfera por uma linha fina (protótipo 5, a mesma conta).
   const rotulosNoLugar = agora => {
-    const W = tela.clientWidth, H = tela.clientHeight, u = 8 * (tvH() / 1080);
-    // o título e o "agora" ficam acima do palco (DEC-444): os rótulos começam no alto dele
-    const TOPO = u, BASE = H - 3 * u, M = 4 * u;
+    const W = tela.clientWidth, H = tela.clientHeight, u = 8 * (tvH() / 1080), cab = caixa.querySelector('.cab');
+    const TOPO = cab.offsetTop + cab.offsetHeight + u, BASE = H - 3 * u, M = 4 * u;
     NOS.forEach(n => { if (n.medir || !n.w) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; n.linha1 = n.fora ? n.h : n.el.firstChild.offsetTop + n.el.firstChild.offsetHeight; n.hc = n.fora ? n.h : n.linha1 + .5 * u + 1; n.medir = false; } });
     const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
     NOS.forEach(n => { n.g.getWorldPosition(p); q.copy(p).addScaledVector(dir, n.raio * 1.25); p.project(cam); q.project(cam);
