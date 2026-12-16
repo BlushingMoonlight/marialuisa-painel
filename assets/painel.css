@@ -36,8 +36,9 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 /* o fundo da TV: quase preto, uma luz fria e baixa no meio e uma trama de pontos a 32 px, quase invisível (o vidro tem o que desfocar) */
 .tv{container-type:size;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));color:var(--texto);overflow:hidden;position:relative;font-variant-numeric:tabular-nums;
   background:radial-gradient(ellipse 70% 60% at 30% 45%,rgba(60,90,140,.16),transparent 70%),radial-gradient(circle at center,rgba(150,175,215,.07) 0 calc(1 * var(--px)),transparent calc(1.5 * var(--px))) 0 0/calc(4 * var(--u)) calc(4 * var(--u)),var(--fundo)}
-/* a grade: 24 colunas; fileiras de 112 px, o resto (512 px) e 312 px; margem de 40 px e 32 px entre os blocos (tudo múltiplo de 8) */
-.quadro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,1fr);grid-template-rows:calc(14 * var(--u)) 1fr calc(39 * var(--u));gap:calc(4 * var(--u));padding:calc(5 * var(--u));animation:desliza 600s steps(12) infinite}
+/* a grade: 24 colunas; fileiras de 112 px, o resto (552 px) e 272 px; margem de 40 px e 32 px entre os blocos (tudo múltiplo de 8).
+   A fileira de baixo cedeu 40 px à do meio, onde a cena divide o lugar com "o que está acontecendo agora" (DEC-444). */
+.quadro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,1fr);grid-template-rows:calc(14 * var(--u)) 1fr calc(34 * var(--u));gap:calc(4 * var(--u));padding:calc(5 * var(--u));animation:desliza 600s steps(12) infinite}
 @keyframes desliza{0%,100%{transform:translate(0,0)}25%{transform:translate(.25cqw,.3cqh)}50%{transform:translate(0,.5cqh)}75%{transform:translate(-.25cqw,.3cqh)}}
 .topo,.negocios,.baixo{display:contents}
 .c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
@@ -77,10 +78,16 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .semrede .kpi.hora>span{color:var(--atencao)}
 /* a diferença para ontem: o sinal já diz se subiu; sem cor, para não competir com o que tem sentido */
 .sobe,.desce{color:var(--texto-2)}
-/* a cena */
+/* a cena: em cima, o título e "o que está acontecendo agora" (DEC-444), em até 4 linhas curtas; embaixo, o palco 3D */
 .cena{position:relative;padding:0}
+.cena .cab{margin:calc(3 * var(--u)) calc(4 * var(--u)) 0;z-index:2}
+.agora{list-style:none;margin:calc(1.5 * var(--u)) calc(4 * var(--u)) 0;padding:0;display:grid;gap:calc(.5 * var(--u));font-size:var(--t5);line-height:1.25;color:var(--texto)}
+.agora li{padding-left:calc(2 * var(--u));border-left:calc(2 * var(--px)) solid var(--neutro-2)}
+.agora li.atencao{border-left-color:var(--atencao)}
+.agora li.depois{color:var(--texto-2)}
+.agora time{font:600 var(--t5)/1 var(--mono)}
+.palco{position:relative;flex:1 1 auto;min-height:calc(20 * var(--u))}
 .cena canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cena .cab{position:absolute;left:calc(4 * var(--u));top:calc(4 * var(--u));right:calc(4 * var(--u));z-index:2;margin:0}
 /* a cerca na nota do título, como nos outros blocos; só o ponto tem cor (ligada) */
 .cena .cab small.cerca{display:inline-flex;align-items:center;gap:var(--u)}
 .cerca::before{content:"";width:var(--u);height:var(--u);border-radius:50%;background:var(--bom);box-shadow:0 0 var(--u) var(--bom)}
@@ -117,8 +124,11 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 /* as frentes (revisão do protótipo 5): cada frente numa linha só, com folga de 12 px ou mais até a divisória: o nome, o
    trilho com os contatos medidos, quem pôs a meta e quando (em monoespaçada) e o resultado contra a meta */
 .frentes{display:grid;grid-auto-rows:1fr;flex:1 1 auto}
-.fr{display:grid;grid-template-columns:calc(31 * var(--u)) 1fr calc(26 * var(--u)) calc(17 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
-.fr>b{font-size:var(--t4);font-weight:600;line-height:1}
+.fr{display:grid;grid-template-columns:calc(40 * var(--u)) 1fr calc(26 * var(--u)) calc(17 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
+/* o nicho e a cidade da frente (DEC-444), na letra do texto, para caber a cidade; o nome muito longo termina em reticências */
+.fr>b{font-size:var(--t5);font-weight:600;line-height:1;overflow:hidden;text-overflow:ellipsis}
+/* de 4 a 6 frentes: todas na TV, com o resultado na letra menor, para caber cada uma numa linha */
+.frentes.muitas .fr .res{font-size:var(--t5)}
 .fr .meio{display:flex;align-items:center;gap:calc(2 * var(--u))}
 .trilho{position:relative;flex:1 1 auto;height:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
 .trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto);border-radius:var(--u)}

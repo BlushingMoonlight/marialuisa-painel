@@ -43,11 +43,24 @@ const NUMEROS = {
     {marca: 'avx', abordados_hoje: 6, abordados_ontem: 5, leads_30_dias: 19, leads_30_anteriores: 16, reunioes_proximos_7_dias: 2, quarto: 4,
       abordados_30_dias: Array.from({length: 30}, (_, i) => (i === 29 ? 6 : i === 28 ? 5 : 2 + (i * 3) % 5)), funil_30_dias: {abordados: 140, responderam: 31, leads: 19, resultados: 5}}],
   frentes: [
-    {frente: 1, negocio: 'rxsync', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 50, resultados: 2},
-    {frente: 2, negocio: 'rxsync', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 34, resultados: 0},
+    {frente: 1, negocio: 'rxsync', nicho: 'dentistas', cidade: 'Cidade Exemplo', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 50, resultados: 2},
+    {frente: 2, negocio: 'rxsync', nicho: 'psicologas', cidade: 'Vila Inventada - SC', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 34, resultados: 0},
     {frente: 3, negocio: 'avx', estado: 'freada', amostra_minima: 40, resultados_meta: 1, meta_por: 'diretora', meta_em: '2026-12-04', contatos: 21, resultados: 0}],
-  verba: {gasto_hoje: 2, gasto_mes: 18, verba_mes: 150, teto_dia: 7, por_dia: [3, 4, 4, 4, 2]}
+  verba: {gasto_hoje: 2, gasto_mes: 18, verba_mes: 150, teto_dia: 7, por_dia: [3, 4, 4, 4, 2]},
+  // O andamento (sql/207, DEC-444): só estados, horas e contagens.
+  andamento: {parar_tudo: false, cerca: 'ligada', pausada_por: null, cerca_desde: '2026-12-05T08:02', janela: 'dentro', janela_fim: '19:00',
+    janela_volta: null, plano: {numero: 3, estado: 'valendo', caminho: 'batch', pedido_em: '2026-12-04T09:00', feito_em: '2026-12-04T09:40', decidido_em: '2026-12-04T10:05'},
+    plano_valendo: 3, sondagens_pedidas: 0, sondagem_pedida_em: null, pesquisa_pedida_em: '2026-12-05T08:15', pesquisas_no_lote: 0, pesquisa_enviada_em: null,
+    pesquisa_lida_em: '2026-12-05T08:45', lotes_do_dia: 2, lote_do_dia_em: '2026-12-05T09:00', lote_contatos: 20, lotes_recusados: 0, na_fila: 4, saidas_hoje: 16,
+    ultima_saida_em: '2026-12-05T15:12', verba: null, falhas_abertas: 1}
 };
+// O caso de 16/12/2026 (dados inventados): a cerca ligada às 12h49, o plano 1 pedido à Diretora às 13h00, no Batch.
+const PEDIDO = structuredClone(NUMEROS);
+PEDIDO.em = '2026-12-16T13:15';
+Object.assign(PEDIDO.andamento, {cerca_desde: '2026-12-16T12:49', plano: {numero: 1, estado: 'pedido', caminho: 'batch', pedido_em: '2026-12-16T13:00', feito_em: null, decidido_em: null},
+  plano_valendo: null, pesquisa_pedida_em: null, pesquisa_lida_em: null, lotes_do_dia: 0, lote_do_dia_em: null, lote_contatos: 0, na_fila: 0, saidas_hoje: 0,
+  ultima_saida_em: null, falhas_abertas: 0});
+PEDIDO.empresa.frentes_freadas = 0;
 const NADA = structuredClone(NUMEROS);
 Object.assign(NADA.esperam, {conversas: 0, lotes: 0, plano: 0, frentes_freadas: 0});
 NADA.empresa.frentes_freadas = 0; NADA.empresa.frentes_ativas = 3; NADA.frentes[2].estado = 'ativa';
@@ -102,7 +115,7 @@ const foto = async (pagina, nome) => { if (CAPTURAS) await pagina.screenshot({pa
 const nadaCortado = async pagina => {
   const ruins = await pagina.evaluate(() => {
     const tv = document.getElementById('tv').getBoundingClientRect(), out = [];
-    const sels = ['.kpi', '.kpi b', '.kpi span', '.caixa h2', '.nums div', '.funil div', '.fr', '.fr > *', '.marca span', '.rot', '.entrada h1', '.entrada p', '.entrada button', '.cena .cab'];
+    const sels = ['.agora li', '.kpi', '.kpi b', '.kpi span', '.caixa h2', '.nums div', '.funil div', '.fr', '.fr > *', '.marca span', '.rot', '.entrada h1', '.entrada p', '.entrada button', '.cena .cab'];
     for (const s of sels) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden]') || !el.offsetParent) continue;
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') out.push(s + ' corta o texto: ' + el.textContent.trim().slice(0, 40));
@@ -170,17 +183,20 @@ await caso('com sessão: lê de 15 em 15 segundos, e cada número vai ao lugar c
   assert.equal(await txt(pagina, 'k-reunioes'), '5');
   assert.equal(await txt(pagina, 'k-teto'), 'R$ 2'); assert.equal(await txt(pagina, 'k-teto-s'), 'de R$ 7 hoje');
   assert.equal(await txt(pagina, 'hora'), '15:20');
-  assert.equal(await txt(pagina, 'cerca'), 'ligada · 2 ativas, 1 freada');
+  assert.equal(await txt(pagina, 'cerca'), 'ligada');
   const neg = await pagina.locator('#negocios .caixa').allInnerTexts();
   assert.match(neg[0], /^RXSync/); assert.match(neg[0], /3\s*reuniões, 7 dias/); assert.match(neg[0], /5\s*clínicas acompanhadas/);
   assert.match(neg[0], /abordadas\s*312/); assert.match(neg[0], /responderam\s*74/); assert.match(neg[0], /leads\s*46\s*\+6/); assert.match(neg[0], /reuniões ou clínicas\s*9/);
   assert.match(neg[1], /^AVX/); assert.match(neg[1], /4\s*pedidos de orçamento/); assert.match(neg[1], /reuniões com o Jean\s*5/);
   const fr = await pagina.locator('#frentes .fr').allInnerTexts();
-  assert.match(fr[0], /Frente 1 · RXSync[\s\S]*50\/50[\s\S]*Jean, 03\/12[\s\S]*✓ 2 de 1/);
-  assert.match(fr[1], /Frente 2 · RXSync[\s\S]*34\/50[\s\S]*0 de 1/);
+  assert.match(fr[0], /dentistas · Cidade Exemplo[\s\S]*50\/50[\s\S]*Jean, 03\/12[\s\S]*✓ 2 de 1/);
+  assert.match(fr[1], /psicologas · Vila Inventada[\s\S]*34\/50[\s\S]*0 de 1/);
   assert.match(fr[2], /Frente 3 · AVX[\s\S]*21\/40[\s\S]*Diretora, 04\/12[\s\S]*■ freada/);
   assert.equal(await txt(pagina, 'verba-n'), 'R$ 18'); assert.equal(await txt(pagina, 'verba-s'), 'de R$ 150 gastos'); assert.equal(await txt(pagina, 'mes'), 'dezembro');
   assert.match(await pagina.locator('#g-verba').innerHTML(), /no dia 31/);
+  const ag = await pagina.locator('#agora li').allInnerTexts();
+  assert.deepEqual(ag, ['Cerca ligada às 08h02 · 2 frentes ativas', 'Plano 3 valendo desde 10h05 de 04/12',
+    'Abordagens: 16 saíram hoje (a última às 15h12), 4 na fila, até as 19h00', '1 frente freada: só você retoma · 1 falha aberta no registro técnico']);
   const rot = await pagina.locator('.rot:not(.fora)').allInnerTexts();
   assert.ok(rot.some(t => /Maria\s*73/.test(t) && /lendo uma resposta/.test(t)), rot.join(' | '));
   assert.ok(rot.some(t => /Supervisora\s*31/.test(t) && !/\n/.test(t.trim())), 'a que espera fica sem a linha');
@@ -261,6 +277,73 @@ await caso('a chave herdada do objeto (toString, constructor) não vira texto: s
   await anda(pagina, 3000);
   const t = await pagina.locator('#tv').innerText();
   assert.ok(!/native code|function /.test(t), 'a chave herdada apareceu');
+  await semLixo(pagina);
+  await fim();
+});
+
+await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em palavras, só da lista fixa (DEC-444)', async () => {
+  const etapas = [
+    [PEDIDO, ['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 pedido à Diretora às 13h00 · esperando o lote da Anthropic (de minutos a 1 hora)',
+      'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00']]];
+  const com = (f, mudar) => { const x = structuredClone(PEDIDO); mudar(x.andamento, x); return [x, f]; };
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 pronto às 13h40: espera o seu “pode” ou o veto · 2 sondagens pedidas às 13h41',
+    'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
+    a => { Object.assign(a.plano, {estado: 'proposta', feito_em: '2026-12-16T13:40'}); Object.assign(a, {sondagens_pedidas: 2, sondagem_pedida_em: '2026-12-16T13:41'}); }));
+  const valendo = a => { Object.assign(a.plano, {estado: 'valendo', feito_em: '2026-12-16T13:40', decidido_em: '2026-12-16T13:50'}); a.plano_valendo = 1; };
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Próximo: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'], valendo));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Pesquisa das empresas pedida às 14h00'], a => { valendo(a); a.pesquisa_pedida_em = '2026-12-16T14:00'; }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Pesquisa das empresas no lote da Anthropic desde 14h01 · esperando as fichas'],
+    a => { valendo(a); Object.assign(a, {pesquisa_pedida_em: '2026-12-16T14:00', pesquisas_no_lote: 1, pesquisa_enviada_em: '2026-12-16T14:01'}); }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Fichas lidas às 14h30 · o lote do dia sai na próxima rodada (a cada 15 min)'],
+    a => { valendo(a); Object.assign(a, {pesquisa_pedida_em: '2026-12-16T14:00', pesquisa_lida_em: '2026-12-16T14:30'}); }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Lote do dia montado às 14h45, com 10 mensagens · esperando a sua aprovação'],
+    (a, x) => { valendo(a); Object.assign(a, {lotes_do_dia: 1, lote_do_dia_em: '2026-12-16T14:45', lote_contatos: 10}); x.esperam.lotes = 1; }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Teto da IA do dia atingido: tudo parado até a meia-noite'],
+    a => { valendo(a); Object.assign(a, {na_fila: 3, saidas_hoje: 2, verba: 'ia_dia'}); }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Fora do horário da cerca: volta às 08h00'],
+    a => { valendo(a); Object.assign(a, {janela: 'fora', janela_volta: '08:00'}); }));
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 vetado às 13h55: a Diretora refaz na próxima rodada', 'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
+    a => { Object.assign(a.plano, {estado: 'vetado', decidido_em: '2026-12-16T13:55'}); }));
+  etapas.push(com(['Cerca pausada por você às 14h10'], a => { Object.assign(a, {cerca: 'pausada', pausada_por: 'jean', cerca_desde: '2026-12-16T14:10'}); }));
+  etapas.push(com(['Parar tudo ligado: nada sai até você retomar', 'Cerca pausada pelo “parar tudo” às 14h10'],
+    a => { Object.assign(a, {parar_tudo: true, cerca: 'pausada', pausada_por: 'parar_tudo', cerca_desde: '2026-12-16T14:10'}); }));
+  etapas.push(com(['Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”'], a => { a.cerca = 'sem_cerca'; }));
+  // O estado fora da lista não aparece; o texto de fora nunca vira frase.
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
+    a => { a.plano.estado = 'toString'; a.cerca_desde = 'Clínica Inventada'; a.janela_fim = '<b>'; a.cerca_desde = '2026-12-16T12:49'; a.janela_fim = '19:00'; }));
+  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: etapas[0][0]}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  for (const [i, [numeros, frases]] of etapas.entries()) {
+    fila.splice(0, fila.length, {ok: true, numeros});
+    if (i) await anda(pagina, 15000);
+    await anda(pagina, 500);
+    assert.deepEqual(await pagina.locator('#agora li').allInnerTexts(), frases, 'a etapa ' + i);
+    if (i === 0) { assert.equal(await txt(pagina, 'cerca'), 'ligada'); await foto(pagina, '10-plano-pedido'); await nadaCortado(pagina); }
+  }
+  await semLixo(pagina);
+  await fim();
+});
+
+await caso('as frentes: o nicho e a cidade, até 6 na TV sem o "mais", e a nota só acima disso', async () => {
+  const seis = structuredClone(NUMEROS);
+  const cidades = ['Cidade Exemplo', 'Vila Inventada - SC', 'Outra Cidade Inventada', 'Cidade Fictícia', 'Bairro Imaginário', 'Porto Inventado - PR', 'Sétima Cidade'];
+  seis.frentes = cidades.map((c, i) => ({frente: i + 1, negocio: i % 2 ? 'avx' : 'rxsync', nicho: i % 2 ? 'arquitetura' : 'dentistas', cidade: c, estado: 'ativa',
+    amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 10 * i, resultados: 0}));
+  seis.frentes[6].cidade = '<script>'; seis.frentes[5].nicho = 'Nome De Empresa';
+  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: {...seis, frentes: seis.frentes.slice(0, 6)}}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  await anda(pagina, 2000);
+  let fr = await pagina.locator('#frentes .fr').allInnerTexts();
+  assert.equal(fr.length, 6); assert.match(fr[0], /^dentistas · Cidade Exemplo/); assert.match(fr[1], /^arquitetura · Vila Inventada\n/, 'a UF fica de fora');
+  assert.match(fr[5], /^Frente 6 · AVX/, 'o nicho fora do padrão não aparece');
+  assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta');
+  await foto(pagina, '11-seis-frentes');
+  await nadaCortado(pagina);
+  fila.splice(0, fila.length, {ok: true, numeros: seis});
+  await anda(pagina, 15500);
+  fr = await pagina.locator('#frentes .fr').allInnerTexts();
+  assert.equal(fr.length, 6); assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta · mais 1');
+  assert.ok(!(await pagina.locator('#frentes').innerHTML()).includes('<script>'));
   await semLixo(pagina);
   await fim();
 });
