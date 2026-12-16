@@ -119,6 +119,8 @@ const nadaCortado = async pagina => {
     for (const s of sels) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden]') || !el.offsetParent) continue;
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') out.push(s + ' corta o texto: ' + el.textContent.trim().slice(0, 40));
+      if (s === '.fr > *' && el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflow !== 'visible') out.push(s + ' corta o texto embaixo: ' + el.textContent.trim().slice(0, 40));
+      if (s === '.fr > *') { const f = el.parentElement.getBoundingClientRect(); if (r.right > f.right + 1 || r.left < f.left - 1) out.push(s + ' sai da linha da frente: ' + el.textContent.trim().slice(0, 40)); }
       if (r.left < tv.left - 1 || r.right > tv.right + 1 || r.top < tv.top - 1 || r.bottom > tv.bottom + 1) out.push(s + ' fora da TV: ' + el.textContent.trim().slice(0, 40));
     }
     // nada passa da borda de baixo nem da direita do próprio bloco (a faixa do "agora" e os negócios mais compactos, DEC-447)
@@ -328,25 +330,34 @@ await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em pala
   await fim();
 });
 
-await caso('as frentes: o nicho e a cidade, até 6 na TV sem o "mais", e a nota só acima disso', async () => {
-  const seis = structuredClone(NUMEROS);
-  const cidades = ['Cidade Exemplo', 'Vila Inventada - SC', 'Outra Cidade Inventada', 'Cidade Fictícia', 'Bairro Imaginário', 'Porto Inventado - PR', 'Sétima Cidade'];
-  seis.frentes = cidades.map((c, i) => ({frente: i + 1, negocio: i % 2 ? 'avx' : 'rxsync', nicho: i % 2 ? 'arquitetura' : 'dentistas', cidade: c, estado: 'ativa',
-    amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 10 * i, resultados: 0}));
-  seis.frentes[6].cidade = '<script>'; seis.frentes[5].nicho = 'Nome De Empresa';
-  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: {...seis, frentes: seis.frentes.slice(0, 6)}}]});
+await caso('as frentes: o nicho e a cidade inteiros (cidades longas de verdade), com 3, 4 e 6 na TV, e a nota só acima de 6', async () => {
+  const base = structuredClone(NUMEROS);
+  const cidades = ['Balneário Camboriú - SC', 'São José dos Pinhais - PR', 'Cidade Exemplo', 'Florianópolis - SC', 'Vila Inventada - SC', 'Jaraguá do Sul', 'Sétima Cidade'];
+  const todas = cidades.map((c, i) => ({frente: i + 1, negocio: i % 2 ? 'avx' : 'rxsync', nicho: i % 2 ? 'arquitetura' : i % 3 ? 'psicologas' : 'dentistas', cidade: c,
+    estado: i === 4 ? 'freada' : 'ativa', amostra_minima: 150, resultados_meta: 12, meta_por: i % 2 ? 'diretora' : 'jean', meta_em: '2026-12-03', contatos: 120 * i, resultados: 10 + i}));
+  todas[6].cidade = '<script>';
+  const com = k => ({...base, frentes: todas.slice(0, k)});
+  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: com(3)}]});
   await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
   await anda(pagina, 2000);
-  let fr = await pagina.locator('#frentes .fr').allInnerTexts();
-  assert.equal(fr.length, 6); assert.match(fr[0], /^dentistas · Cidade Exemplo/); assert.match(fr[1], /^arquitetura · Vila Inventada\n/, 'a UF fica de fora');
-  assert.match(fr[5], /^Frente 6 · AVX/, 'o nicho fora do padrão não aparece');
-  assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta');
-  await foto(pagina, '11-seis-frentes');
-  await nadaCortado(pagina);
-  fila.splice(0, fila.length, {ok: true, numeros: seis});
+  let fr = await pagina.locator('#frentes .fr > b').allInnerTexts();
+  assert.deepEqual(fr.map(t => t.replace(/\s+/g, ' ')), ['dentistas · Balneário Camboriú', 'arquitetura · São José dos Pinhais', 'psicologas · Cidade Exemplo'], 'a UF fica de fora');
+  await foto(pagina, '11-tres-frentes'); await nadaCortado(pagina);
+  for (const k of [4, 6]) {
+    fila.splice(0, fila.length, {ok: true, numeros: com(k)});
+    await anda(pagina, 15500);
+    fr = await pagina.locator('#frentes .fr > b').allInnerTexts();
+    assert.equal(fr.length, k); assert.equal(fr[1], 'arquitetura · São José dos Pinhais'); assert.equal(fr[5 % k], k === 6 ? 'arquitetura · Jaraguá do Sul' : 'arquitetura · São José dos Pinhais');
+    assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta');
+    await foto(pagina, `11-${k}-frentes`); await nadaCortado(pagina);
+  }
+  // 7 frentes: 6 na TV e a nota; o nicho fora do padrão e a cidade com HTML não aparecem
+  const sete = com(7); sete.frentes[5] = {...sete.frentes[5], nicho: 'Nome De Empresa'};
+  fila.splice(0, fila.length, {ok: true, numeros: sete});
   await anda(pagina, 15500);
-  fr = await pagina.locator('#frentes .fr').allInnerTexts();
-  assert.equal(fr.length, 6); assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta · mais 1');
+  fr = await pagina.locator('#frentes .fr > b').allInnerTexts();
+  assert.equal(fr.length, 6); assert.equal(fr[5], 'Frente 6 · AVX', 'o nicho fora do padrão não aparece');
+  assert.equal(await txt(pagina, 'frentes-s'), 'contatos e resultados contra a meta · mais 1');
   assert.ok(!(await pagina.locator('#frentes').innerHTML()).includes('<script>'));
   await semLixo(pagina);
   await fim();

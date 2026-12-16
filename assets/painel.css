@@ -137,15 +137,20 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 /* as frentes (revisão do protótipo 5): cada frente numa linha só, com folga de 12 px ou mais até a divisória: o nome, o
    trilho com os contatos medidos, quem pôs a meta e quando (em monoespaçada) e o resultado contra a meta */
 .frentes{display:grid;grid-auto-rows:1fr;flex:1 1 auto}
-.fr{display:grid;grid-template-columns:calc(40 * var(--u)) 1fr calc(26 * var(--u)) calc(17 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) calc(13 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));gap:0 calc(2 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
 /* o nicho e a cidade da frente (DEC-447), na letra do texto, para caber a cidade; o nome muito longo termina em reticências */
-.fr>b{font-size:var(--t5);font-weight:600;line-height:1;overflow:hidden;text-overflow:ellipsis}
+.fr>b{font-size:var(--t5);font-weight:600;line-height:1.1;white-space:normal;overflow:hidden}
+/* com 4 a 6 frentes, cada uma numa linha: o nome fica numa linha só */
+.frentes.muitas .fr>b{white-space:nowrap}
 /* de 4 a 6 frentes: todas na TV, com o resultado na letra menor, para caber cada uma numa linha */
 .frentes.muitas .fr .res{font-size:var(--t5)}
-.fr .meio{display:flex;align-items:center;gap:calc(2 * var(--u))}
+/* o trilho dos contatos em cima da conta, para sobrar largura ao nome */
+.fr .meio{display:flex;flex-direction:column;align-items:stretch;gap:calc(.75 * var(--u))}
+.fr .meio .trilho{flex:none}
 .trilho{position:relative;flex:1 1 auto;height:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
 .trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto);border-radius:var(--u)}
-.fr .conta,.fr .quem{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
+.fr .conta{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
+.fr .quem{font-size:var(--t5);line-height:1;color:var(--texto-2)}
 .fr .res{text-align:right;font-size:var(--t4);font-weight:700;line-height:1;color:var(--texto)}
 .fr.batida .res{color:var(--bom)}
 .fr.freada .trilho i{background:var(--atencao)}
