@@ -47,7 +47,7 @@ const NUMEROS = {
     {frente: 2, negocio: 'rxsync', nicho: 'psicologas', cidade: 'Vila Inventada - SC', estado: 'ativa', amostra_minima: 50, resultados_meta: 1, meta_por: 'jean', meta_em: '2026-12-03', contatos: 34, resultados: 0},
     {frente: 3, negocio: 'avx', estado: 'freada', amostra_minima: 40, resultados_meta: 1, meta_por: 'diretora', meta_em: '2026-12-04', contatos: 21, resultados: 0}],
   verba: {gasto_hoje: 2, gasto_mes: 18, verba_mes: 150, teto_dia: 7, por_dia: [3, 4, 4, 4, 2]},
-  // O andamento (sql/207, DEC-444): só estados, horas e contagens.
+  // O andamento (sql/207, DEC-447): só estados, horas e contagens.
   andamento: {parar_tudo: false, cerca: 'ligada', pausada_por: null, cerca_desde: '2026-12-05T08:02', janela: 'dentro', janela_fim: '19:00',
     janela_volta: null, plano: {numero: 3, estado: 'valendo', caminho: 'batch', pedido_em: '2026-12-04T09:00', feito_em: '2026-12-04T09:40', decidido_em: '2026-12-04T10:05'},
     plano_valendo: 3, sondagens_pedidas: 0, sondagem_pedida_em: null, pesquisa_pedida_em: '2026-12-05T08:15', pesquisas_no_lote: 0, pesquisa_enviada_em: null,
@@ -195,8 +195,8 @@ await caso('com sessão: lê de 15 em 15 segundos, e cada número vai ao lugar c
   assert.equal(await txt(pagina, 'verba-n'), 'R$ 18'); assert.equal(await txt(pagina, 'verba-s'), 'de R$ 150 gastos'); assert.equal(await txt(pagina, 'mes'), 'dezembro');
   assert.match(await pagina.locator('#g-verba').innerHTML(), /no dia 31/);
   const ag = await pagina.locator('#agora li').allInnerTexts();
-  assert.deepEqual(ag, ['Cerca ligada às 08h02 · 2 frentes ativas', 'Plano 3 valendo desde 10h05 de 04/12',
-    'Abordagens: 16 saíram hoje (a última às 15h12), 4 na fila, até as 19h00', '1 frente freada: só você retoma · 1 falha aberta no registro técnico']);
+  assert.deepEqual(ag, ['Cerca ligada às 08h02 · 2 frentes ativas · 1 frente freada: só você retoma · 1 falha aberta no registro técnico',
+    'Plano 3 valendo desde 10h05 de 04/12', 'Abordagens: 16 saíram hoje (a última às 15h12), 4 na fila, até as 19h00']);
   const rot = await pagina.locator('.rot:not(.fora)').allInnerTexts();
   assert.ok(rot.some(t => /Maria\s*73/.test(t) && /lendo uma resposta/.test(t)), rot.join(' | '));
   assert.ok(rot.some(t => /Supervisora\s*31/.test(t) && !/\n/.test(t.trim())), 'a que espera fica sem a linha');
@@ -281,13 +281,12 @@ await caso('a chave herdada do objeto (toString, constructor) não vira texto: s
   await fim();
 });
 
-await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em palavras, só da lista fixa (DEC-444)', async () => {
+await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em palavras, só da lista fixa (DEC-447)', async () => {
   const etapas = [
-    [PEDIDO, ['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 pedido à Diretora às 13h00 · esperando o lote da Anthropic (de minutos a 1 hora)',
-      'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00']]];
+    [PEDIDO, ['Cerca ligada às 12h49 · 2 frentes ativas',
+      'Plano 1 pedido à Diretora às 13h00 · esperando o lote da Anthropic (de minutos a 1 hora) · Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00']]];
   const com = (f, mudar) => { const x = structuredClone(PEDIDO); mudar(x.andamento, x); return [x, f]; };
-  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 pronto às 13h40: espera o seu “pode” ou o veto · 2 sondagens pedidas às 13h41',
-    'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 pronto às 13h40: espera o seu “pode” ou o veto · 2 sondagens pedidas às 13h41 · Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
     a => { Object.assign(a.plano, {estado: 'proposta', feito_em: '2026-12-16T13:40'}); Object.assign(a, {sondagens_pedidas: 2, sondagem_pedida_em: '2026-12-16T13:41'}); }));
   const valendo = a => { Object.assign(a.plano, {estado: 'valendo', feito_em: '2026-12-16T13:40', decidido_em: '2026-12-16T13:50'}); a.plano_valendo = 1; };
   etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Próximo: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'], valendo));
@@ -302,10 +301,10 @@ await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em pala
     a => { valendo(a); Object.assign(a, {na_fila: 3, saidas_hoje: 2, verba: 'ia_dia'}); }));
   etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 valendo desde 13h50', 'Fora do horário da cerca: volta às 08h00'],
     a => { valendo(a); Object.assign(a, {janela: 'fora', janela_volta: '08:00'}); }));
-  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 vetado às 13h55: a Diretora refaz na próxima rodada', 'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
+  etapas.push(com(['Cerca ligada às 12h49 · 2 frentes ativas', 'Plano 1 vetado às 13h55: a Diretora refaz na próxima rodada · Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens, até as 19h00'],
     a => { Object.assign(a.plano, {estado: 'vetado', decidido_em: '2026-12-16T13:55'}); }));
   etapas.push(com(['Cerca pausada por você às 14h10'], a => { Object.assign(a, {cerca: 'pausada', pausada_por: 'jean', cerca_desde: '2026-12-16T14:10'}); }));
-  etapas.push(com(['Parar tudo ligado: nada sai até você retomar', 'Cerca pausada pelo “parar tudo” às 14h10'],
+  etapas.push(com(['Parar tudo ligado: nada sai até você retomar · Cerca pausada pelo “parar tudo” às 14h10'],
     a => { Object.assign(a, {parar_tudo: true, cerca: 'pausada', pausada_por: 'parar_tudo', cerca_desde: '2026-12-16T14:10'}); }));
   etapas.push(com(['Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”'], a => { a.cerca = 'sem_cerca'; }));
   // O estado fora da lista não aparece; o texto de fora nunca vira frase.
@@ -318,6 +317,7 @@ await caso('o que está acontecendo agora: o caso de 16/12 e cada etapa, em pala
     if (i) await anda(pagina, 15000);
     await anda(pagina, 500);
     assert.deepEqual(await pagina.locator('#agora li').allInnerTexts(), frases, 'a etapa ' + i);
+    assert.ok(frases.length <= 3, 'mais de 3 linhas na etapa ' + i);
     if (i === 0) { assert.equal(await txt(pagina, 'cerca'), 'ligada'); await foto(pagina, '10-plano-pedido'); await nadaCortado(pagina); }
   }
   await semLixo(pagina);

@@ -274,7 +274,7 @@ const negocios = marcas => {
   });
 };
 
-// As frentes: o nicho e a cidade (da cerca do Jean, DEC-444; sem eles, o número e o negócio), os contatos medidos contra
+// As frentes: o nicho e a cidade (da cerca do Jean, DEC-447; sem eles, o número e o negócio), os contatos medidos contra
 // a amostra mínima, quem pôs a meta e quando, e os resultados contra a meta; até 6 na TV (a nota do título diz quantas
 // ficaram de fora).
 const NICHO = /^[a-z_]{2,40}$/, CIDADE = /^[\p{L}][\p{L} .'-]{1,79}$/u;
@@ -300,7 +300,7 @@ const frentes = lista => {
   mostra.forEach((f, i) => { const c = int(f.contatos), a = int(f.amostra_minima); el.children[i].querySelector('.trilho i').style.width = c != null && a ? Math.min(100, c / a * 100) + '%' : '0%'; });
 };
 
-// ---------- o que está acontecendo agora (DEC-444; a lista fixa da seção 3.4 do fluxo) ----------
+// ---------- o que está acontecendo agora (DEC-447; a lista fixa da seção 3.4 do fluxo) ----------
 // Só estados da lista, horas e contagens: o estado que não está na lista não aparece, e o texto é sempre o desta página.
 const HORA = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const quando = (v, hojeEm) => { // "às 13h00", ou "às 13h00 de 15/12" quando não é hoje
@@ -313,18 +313,23 @@ const conta = (n, um, varios) => NUM(n) ? plural(int(n), um, varios) : null;
 const agora = (a, esp, emp) => {
   const el = $('agora');
   if (!a || typeof a !== 'object') { el.innerHTML = '<li class="falta">—</li>'; return; }
-  const em = numeros.em, q = v => quando(v, em), linhas = [];
-  const li = (html, cls = '') => linhas.push(`<li${cls ? ` class="${cls}"` : ''}>${html}</li>`);
-  // Linha 1: a cerca.
-  if (a.parar_tudo === true) li('Parar tudo ligado: nada sai até você retomar', 'atencao');
-  if (a.cerca === 'sem_cerca') li('Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”');
-  else if (a.cerca === 'pausada') li((a.pausada_por === 'parar_tudo' ? 'Cerca pausada pelo “parar tudo”' : a.pausada_por === 'jean' ? 'Cerca pausada por você' : 'Cerca pausada') + (q(a.cerca_desde) ? ' às ' + q(a.cerca_desde) : ''));
-  else if (a.cerca === 'ligada') li('Cerca ligada' + (q(a.cerca_desde) ? ' às ' + q(a.cerca_desde) : '')
-    + (NUM(emp.frentes_ativas) ? ' · ' + conta(emp.frentes_ativas, 'frente ativa', 'frentes ativas') : ''));
+  // No máximo 3 linhas, para a cena manter a altura: 1) a cerca, com o que pede atenção; 2) o plano, com as sondagens e,
+  // sem plano valendo, o "Depois"; 3) o trabalho do dia, com um plano valendo.
+  const em = numeros.em, q = v => quando(v, em), as = v => q(v) ? ' às ' + q(v) : '', linhas = [];
+  const li = (partes, cls = '') => { const t = partes.filter(Boolean).join(' · '); if (t) linhas.push(`<li${cls ? ` class="${cls}"` : ''}>${t}</li>`); };
+  const ate = horaCurta(a.janela_fim) ? ', até as ' + horaCurta(a.janela_fim) : '';
+  // Linha 1: a cerca e o que pede atenção.
+  const atencao = [NUM(emp.frentes_freadas) && emp.frentes_freadas > 0 ? `${conta(emp.frentes_freadas, 'frente freada', 'frentes freadas')}: só você retoma` : null,
+    NUM(a.falhas_abertas) && a.falhas_abertas > 0 ? `${conta(a.falhas_abertas, 'falha aberta', 'falhas abertas')} no registro técnico` : null];
+  const cerca = a.cerca === 'sem_cerca' ? 'Sem cerca: a empresa não trabalha. Para começar, mande “bora trabalhar”'
+    : a.cerca === 'pausada' ? (a.pausada_por === 'parar_tudo' ? 'Cerca pausada pelo “parar tudo”' : a.pausada_por === 'jean' ? 'Cerca pausada por você' : 'Cerca pausada') + as(a.cerca_desde)
+    : a.cerca === 'ligada' ? 'Cerca ligada' + as(a.cerca_desde) + (NUM(emp.frentes_ativas) ? ' · ' + conta(emp.frentes_ativas, 'frente ativa', 'frentes ativas') : '') : null;
+  li([a.parar_tudo === true ? 'Parar tudo ligado: nada sai até você retomar' : null, cerca, ...atencao],
+    a.parar_tudo === true || atencao.some(Boolean) ? 'atencao' : '');
   if (a.cerca !== 'ligada') { el.innerHTML = linhas.join('') || '<li class="falta">—</li>'; return; }
-  // Linha 2: o plano da Diretora e as sondagens.
+  // Linha 2: o plano da Diretora, as sondagens e, sem plano valendo, o que vem depois.
   const p = a.plano && typeof a.plano === 'object' ? a.plano : null, nP = p && NUM(p.numero) ? int(p.numero) : null;
-  const N = nP == null ? 'Plano' : `Plano ${nP}`, as = v => q(v) ? ' às ' + q(v) : '';
+  const N = nP == null ? 'Plano' : `Plano ${nP}`;
   const PLANO = {
     pedido: () => p.caminho === 'batch'
       ? `${N} pedido à Diretora${as(p.pedido_em)} · esperando o lote da Anthropic (de minutos a 1 hora)`
@@ -336,30 +341,25 @@ const agora = (a, esp, emp) => {
     falhou: () => `${N} sem resposta boa: a Diretora tenta de novo mais tarde`,
     substituido: () => `${N} substituído`
   };
-  let plano = !p ? 'Plano: a Diretora recebe o pedido na próxima rodada (de hora em hora)' : daLista(PLANO, p.estado)?.() || null;
+  const plano = !p ? 'Plano: a Diretora recebe o pedido na próxima rodada (de hora em hora)' : daLista(PLANO, p.estado)?.() || null;
   const sond = NUM(a.sondagens_pedidas) && a.sondagens_pedidas > 0
     ? `${a.sondagens_pedidas === 1 ? '1 sondagem pedida' : int(a.sondagens_pedidas) + ' sondagens pedidas'}${as(a.sondagem_pedida_em)}` : null;
-  if (plano || sond) li([plano, sond].filter(Boolean).join(' · '), p?.estado === 'proposta' ? 'atencao' : '');
-  // Linha 3: o trabalho do dia (com um plano valendo), ou o que vem depois.
-  const ate = horaCurta(a.janela_fim) ? ', até as ' + horaCurta(a.janela_fim) : '';
-  if (!NUM(a.plano_valendo)) li('Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate, 'depois');
-  else {
+  const valendo = NUM(a.plano_valendo);
+  li([plano, sond, valendo ? null : 'Depois: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate], p?.estado === 'proposta' ? 'atencao' : '');
+  // Linha 3: o trabalho do dia (só com um plano valendo; o primeiro que vale, na ordem da seção 3.4 do fluxo).
+  if (valendo) {
     const VERBA = {ia_dia: 'Teto da IA do dia atingido: tudo parado até a meia-noite', ia_mes: 'Teto da IA do mês atingido: tudo parado até o mês virar ou o teto mudar',
       cerca_dia: 'Teto do dia da empresa atingido: o trabalho volta amanhã', cerca_mes: 'Verba do mês da empresa no fim: o trabalho para até o mês virar ou a verba mudar'};
-    const fila = int(a.na_fila) || 0, saiu = int(a.saidas_hoje) || 0;
-    if (daLista(VERBA, a.verba)) li(daLista(VERBA, a.verba), 'atencao');
-    else if (a.janela === 'fora') li('Fora do horário da cerca: ' + (horaCurta(a.janela_volta) ? 'volta às ' + horaCurta(a.janela_volta) : 'volta no próximo dia dela'));
-    else if (fila > 0 || saiu > 0) li(`Abordagens: ${saiu} ${saiu === 1 ? 'saiu' : 'saíram'} hoje${saiu && q(a.ultima_saida_em) ? ' (a última às ' + q(a.ultima_saida_em) + ')' : ''}, ${fila} na fila${ate}`);
-    else if (NUM(a.lotes_do_dia) && a.lotes_do_dia > 0) li(`Lote do dia montado${as(a.lote_do_dia_em)}, com ${conta(a.lote_contatos, 'mensagem', 'mensagens') || '— mensagens'}` + (NUM(esp.lotes) && esp.lotes > 0 ? ' · esperando a sua aprovação' : ''), NUM(esp.lotes) && esp.lotes > 0 ? 'atencao' : '');
-    else if (NUM(a.pesquisas_no_lote) && a.pesquisas_no_lote > 0) li(`Pesquisa das empresas no lote da Anthropic${q(a.pesquisa_enviada_em) ? ' desde ' + q(a.pesquisa_enviada_em) : ''} · esperando as fichas`);
-    else if (q(a.pesquisa_lida_em)) li(`Fichas lidas às ${q(a.pesquisa_lida_em)} · o lote do dia sai na próxima rodada (a cada 15 min)`);
-    else if (q(a.pesquisa_pedida_em)) li(`Pesquisa das empresas pedida às ${q(a.pesquisa_pedida_em)}`);
-    else li('Próximo: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate);
+    const fila = int(a.na_fila) || 0, saiu = int(a.saidas_hoje) || 0, aprovar = NUM(esp.lotes) && esp.lotes > 0;
+    if (daLista(VERBA, a.verba)) li([daLista(VERBA, a.verba)], 'atencao');
+    else if (a.janela === 'fora') li(['Fora do horário da cerca: ' + (horaCurta(a.janela_volta) ? 'volta às ' + horaCurta(a.janela_volta) : 'volta no próximo dia dela')]);
+    else if (fila > 0 || saiu > 0) li([`Abordagens: ${saiu} ${saiu === 1 ? 'saiu' : 'saíram'} hoje${saiu && q(a.ultima_saida_em) ? ' (a última às ' + q(a.ultima_saida_em) + ')' : ''}, ${fila} na fila${ate}`]);
+    else if (NUM(a.lotes_do_dia) && a.lotes_do_dia > 0) li([`Lote do dia montado${as(a.lote_do_dia_em)}, com ${conta(a.lote_contatos, 'mensagem', 'mensagens') || '— mensagens'}`, aprovar ? 'esperando a sua aprovação' : null], aprovar ? 'atencao' : '');
+    else if (NUM(a.pesquisas_no_lote) && a.pesquisas_no_lote > 0) li([`Pesquisa das empresas no lote da Anthropic${q(a.pesquisa_enviada_em) ? ' desde ' + q(a.pesquisa_enviada_em) : ''}`, 'esperando as fichas']);
+    else if (q(a.pesquisa_lida_em)) li([`Fichas lidas às ${q(a.pesquisa_lida_em)}`, 'o lote do dia sai na próxima rodada (a cada 15 min)']);
+    else if (q(a.pesquisa_pedida_em)) li([`Pesquisa das empresas pedida às ${q(a.pesquisa_pedida_em)}`]);
+    else li(['Próximo: a pesquisa das empresas (a cada 15 min) e o 1º lote de abordagens' + ate]);
   }
-  // Linha 4: o que pede atenção.
-  const at = [NUM(emp.frentes_freadas) && emp.frentes_freadas > 0 ? `${conta(emp.frentes_freadas, 'frente freada', 'frentes freadas')}: só você retoma` : null,
-    NUM(a.falhas_abertas) && a.falhas_abertas > 0 ? `${conta(a.falhas_abertas, 'falha aberta', 'falhas abertas')} no registro técnico` : null].filter(Boolean);
-  if (at.length) li(at.join(' · '), 'atencao');
   el.innerHTML = linhas.join('');
 };
 
@@ -569,8 +569,10 @@ const cena = (() => {
   // Os rótulos em duas faixas nas bordas da cena, ligados à esfera por uma linha fina (protótipo 5, a mesma conta).
   const rotulosNoLugar = agora => {
     const W = tela.clientWidth, H = tela.clientHeight, u = 8 * (tvH() / 1080);
-    // o título e o "agora" ficam acima do palco (DEC-444): os rótulos começam no alto dele
-    const TOPO = u, BASE = H - 3 * u, M = 4 * u;
+    // o título e o "agora" ficam por cima, no alto da cena (DEC-447): os rótulos começam logo abaixo deles
+    // à esquerda, os rótulos começam abaixo do "agora"; à direita, onde ele não chega, logo abaixo do título, como antes
+    const alto = $('alto'), cab = alto.querySelector('.cab'), TOPO = alto.offsetTop + alto.offsetHeight + u, TOPO_D = alto.offsetTop + cab.offsetHeight + u,
+      BASE = H - 3 * u, M = 4 * u, FIM_ALTO = alto.offsetLeft + $('agora').offsetWidth;
     NOS.forEach(n => { if (n.medir || !n.w) { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; n.linha1 = n.fora ? n.h : n.el.firstChild.offsetTop + n.el.firstChild.offsetHeight; n.hc = n.fora ? n.h : n.linha1 + .5 * u + 1; n.medir = false; } });
     const dir = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
     NOS.forEach(n => { n.g.getWorldPosition(p); q.copy(p).addScaledVector(dir, n.raio * 1.25); p.project(cam); q.project(cam);
@@ -585,7 +587,7 @@ const cena = (() => {
     const postosFora = [];
     fora.forEach(n => { const w = n.w, h = n.h;
       const lugares = [0, 2, 4, 6, 8, 10].flatMap(e => { const g = n.r + u + e * u; return [[n.cx - w / 2, n.cy + g], [n.cx - w / 2, n.cy - g - h], [n.cx + g, n.cy - h / 2], [n.cx - g - w, n.cy - h / 2], [n.cx + g * .7, n.cy + g * .7], [n.cx - g * .7 - w, n.cy + g * .7], [n.cx + g * .7, n.cy - g * .7 - h], [n.cx - g * .7 - w, n.cy - g * .7 - h]]; })
-        .map(([x, y], i) => ({x, y, w, h, longe: i >= 24})).filter(c => c.x >= u && c.x + w <= W - u && c.y >= TOPO && c.y + h <= H - u);
+        .map(([x, y], i) => ({x, y, w, h, longe: i >= 24})).filter(c => c.x >= u && c.x + w <= W - u && c.y >= (c.x >= FIM_ALTO ? TOPO_D : TOPO) && c.y + h <= H - u);
       if (!lugares.length) { n.caixa = {x: n.cx - w / 2, y: n.cy + n.r + u, w, h}; n.oculto = true; return; }
       const entra = (c, b) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, d = Math.hypot(cx - Math.max(c.x, Math.min(cx, c.x + c.w)), cy - Math.max(c.y, Math.min(cy, c.y + c.h))); return Math.max(0, b.w / 2 + u / 2 - d); };
       const cruza = c => { const px = Math.max(c.x, Math.min(n.cx, c.x + c.w)), py = Math.max(c.y, Math.min(n.cy, c.y + c.h)), vx = n.cx - px, vy = n.cy - py, L2 = vx * vx + vy * vy || 1;
@@ -600,7 +602,7 @@ const cena = (() => {
       const L = papeis.filter(n => n.lado === lado); L.forEach(n => { const alvo = n.cy - n.linha1 / 2; n.ay = n.ay == null || n.trocou || semMovimento() ? alvo : n.ay + (alvo - n.ay) * Math.min(1, dt / .5); });
       L.sort((a, b) => a.ay - b.ay);
       const empilhar = (obst, curto = false) => { obst = obst.filter(b => sobre(b, faixa, u)).sort((a, b) => a.y - b.y);
-        const trechos = []; let ini = TOPO; obst.forEach(o => { if (o.y - u > ini) trechos.push([ini, o.y - u]); ini = Math.max(ini, o.y + o.h + u); }); if (BASE > ini) trechos.push([ini, BASE]);
+        const trechos = []; let ini = lado === 'esq' ? TOPO : TOPO_D; obst.forEach(o => { if (o.y - u > ini) trechos.push([ini, o.y - u]); ini = Math.max(ini, o.y + o.h + u); }); if (BASE > ini) trechos.push([ini, BASE]);
         let melhor = null;
         const hh = n => curto ? n.hc : n.h;
         const arruma = (grupoR, [a, b]) => { const alt = grupoR.reduce((s, n) => s + hh(n), 0) + G * (grupoR.length - 1); if (alt > b - a) return null;
@@ -614,7 +616,7 @@ const cena = (() => {
         tenta(0, 0, []); if (!melhor) return false; L.forEach((n, j) => { n.y = melhor.ys[j]; n.curto = curto; }); return true; };
       const obst = [...fora.map(n => n.bola), ...postosFora], bolasFora = fora.map(n => n.bola);
       if (!empilhar(obst) && !empilhar(bolasFora) && !empilhar(obst, true) && !empilhar(bolasFora, true) && !empilhar([], true)) L.forEach(n => { n.y = n.ay; n.curto = true; });
-      L.forEach(n => { n.y = Math.max(TOPO, n.y); n.x = lado === 'esq' ? M : W - M - n.w; n.caixa = {x: n.x, y: n.y, w: n.w, h: n.curto ? n.hc : n.h}; }); });
+      L.forEach(n => { n.y = Math.max(lado === 'esq' ? TOPO : TOPO_D, n.y); n.x = lado === 'esq' ? M : W - M - n.w; n.caixa = {x: n.x, y: n.y, w: n.w, h: n.curto ? n.hc : n.h}; }); });
     fora.forEach(n => { if (!papeis.some(m => sobre(m.caixa, n.caixa, u))) return; const w = n.w, h = n.h, g = n.r + u;
       const ocupado = [...bolas, ...papeis.map(m => m.caixa), ...fora.filter(m => m !== n).map(m => m.caixa)];
       const lugares = [1, 1.6, 2.3].flatMap(f => { const gg = g * f; return [[n.cx - w / 2, n.cy + gg], [n.cx - w / 2, n.cy - gg - h], [n.cx + gg, n.cy - h / 2], [n.cx - gg - w, n.cy - h / 2]]; })
