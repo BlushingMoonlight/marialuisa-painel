@@ -40,6 +40,26 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .quadro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,1fr);grid-template-rows:calc(14 * var(--u)) 1fr calc(39 * var(--u));gap:calc(4 * var(--u));padding:calc(5 * var(--u));animation:desliza 600s steps(12) infinite}
 @keyframes desliza{0%,100%{transform:translate(0,0)}25%{transform:translate(.25cqw,.3cqh)}50%{transform:translate(0,.5cqh)}75%{transform:translate(-.25cqw,.3cqh)}}
 .topo,.negocios,.baixo{display:contents}
+/* "O que está acontecendo agora" (DEC-447): uma faixa própria, larga, entre a fileira de cima e a do meio, em cima dos
+   dois negócios, que cederam a altura dela sem perder nada do que mostram; a cena, ao lado, fica na altura de antes */
+/* a coluna da direita da fileira do meio: a faixa em cima, com a altura dela, e os dois negócios embaixo, com o resto;
+   a cena, à esquerda, fica na altura de antes */
+.direita{display:flex;flex-direction:column;gap:calc(4 * var(--u));min-height:0}
+.direita .negocios{display:grid;grid-template-columns:1fr 1fr;gap:calc(4 * var(--u));flex:1 1 auto;min-height:0}
+.direita .negocios>.caixa{grid-column:auto;min-height:0}
+.caixa.faixa{flex:none;padding:calc(1.5 * var(--u)) calc(4 * var(--u))}
+.caixa.faixa h2{margin:0 0 calc(.75 * var(--u));font:400 var(--t5)/1 var(--mono);color:var(--texto-2);letter-spacing:0}
+.agora{list-style:none;margin:0;padding:0;display:grid;gap:calc(.5 * var(--u));font-size:var(--t5);line-height:1.15;color:var(--texto)}
+.agora li{padding-left:calc(2 * var(--u));border-left:calc(2 * var(--px)) solid var(--neutro-2)}
+.agora li.atencao{border-left-color:var(--atencao)}
+.agora li.depois{color:var(--texto-2)}
+.agora time{font:600 var(--t5)/1 var(--mono)}
+/* os dois negócios, mais compactos, para dar a altura da faixa, sem tirar nada do que mostram */
+.negocios>.caixa{padding:calc(2 * var(--u)) calc(4 * var(--u))}
+.negocios>.caixa h2{margin-bottom:calc(.5 * var(--u))}
+.negocios .nums{grid-auto-rows:calc(4.5 * var(--u));margin-bottom:var(--u)}
+.negocios .fig{min-height:calc(10 * var(--u))}
+.negocios .funil{grid-auto-rows:calc(3 * var(--u));margin-top:var(--u)}
 .c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
 /* o bloco de vidro: fundo escuro translúcido e desfocado, a borda de 1 px, um fio de luz no alto e dois cantos de mira finos */
 .caixa,.kpi{background:var(--painel);border:1px solid var(--linha);border-radius:var(--u);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);position:relative}
@@ -117,12 +137,20 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 /* as frentes (revisão do protótipo 5): cada frente numa linha só, com folga de 12 px ou mais até a divisória: o nome, o
    trilho com os contatos medidos, quem pôs a meta e quando (em monoespaçada) e o resultado contra a meta */
 .frentes{display:grid;grid-auto-rows:1fr;flex:1 1 auto}
-.fr{display:grid;grid-template-columns:calc(31 * var(--u)) 1fr calc(26 * var(--u)) calc(17 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
-.fr>b{font-size:var(--t4);font-weight:600;line-height:1}
-.fr .meio{display:flex;align-items:center;gap:calc(2 * var(--u))}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) calc(13 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));gap:0 calc(2 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
+/* o nicho e a cidade da frente (DEC-447), na letra do texto, para caber a cidade; o nome muito longo termina em reticências */
+.fr>b{font-size:var(--t5);font-weight:600;line-height:1.1;white-space:normal;overflow:hidden}
+/* com 4 a 6 frentes, cada uma numa linha: o nome fica numa linha só */
+.frentes.muitas .fr>b{white-space:nowrap}
+/* de 4 a 6 frentes: todas na TV, com o resultado na letra menor, para caber cada uma numa linha */
+.frentes.muitas .fr .res{font-size:var(--t5)}
+/* o trilho dos contatos em cima da conta, para sobrar largura ao nome */
+.fr .meio{display:flex;flex-direction:column;align-items:stretch;gap:calc(.75 * var(--u))}
+.fr .meio .trilho{flex:none}
 .trilho{position:relative;flex:1 1 auto;height:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
 .trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto);border-radius:var(--u)}
-.fr .conta,.fr .quem{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
+.fr .conta{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
+.fr .quem{font-size:var(--t5);line-height:1;color:var(--texto-2)}
 .fr .res{text-align:right;font-size:var(--t4);font-weight:700;line-height:1;color:var(--texto)}
 .fr.batida .res{color:var(--bom)}
 .fr.freada .trilho i{background:var(--atencao)}
