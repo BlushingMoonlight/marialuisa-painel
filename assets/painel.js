@@ -393,11 +393,17 @@ fig('g-horas', (W, H, fs) => {
   let ini = 8; for (let h = 0; h < 8; h++) if (PAPEIS.some(p => papeis[p].por_hora[h] > 0)) { ini = h; break; }
   const fim = Math.max(ini, horaAgora), HORAS = Array.from({length: fim - ini + 1}, (_, i) => ini + i);
   const tot = HORAS.map(h => PAPEIS.reduce((s, p) => s + papeis[p].por_hora[h], 0)), topo = Math.max(10, Math.ceil(Math.max(...tot) / 10) * 10);
-  const b = fs * 1.4, w = W / Math.max(8, HORAS.length), m = fs * 1.3, y = v => m + (H - b - m) * (1 - v / topo), passo = Math.max(1, Math.ceil(HORAS.length / 6));
+  const b = fs * 1.4, w = W / Math.max(8, HORAS.length), m = fs * 1.3, y = v => m + (H - b - m) * (1 - v / topo);
+  // os rótulos das horas: cada um com a largura de "23h" na monoespaçada (0,62 da letra por caractere) e um respiro de
+  // meia letra; o passo pula horas até caber, e o rótulo que sairia do gráfico entra para dentro, sem encostar no vizinho
+  const lr = fs * .62 * 3, folga = fs * .6, passo = Math.max(1, Math.ceil(HORAS.length / 6), Math.ceil((lr + folga) / w));
+  const rotulos = []; HORAS.forEach((h, i) => { if (i % passo) return; const x = Math.min(W - lr / 2, Math.max(lr / 2, i * w + w / 2));
+    if (!rotulos.length || x - rotulos[rotulos.length - 1].x >= lr + folga) rotulos.push({h, x}); });
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   HORAS.forEach((h, i) => { let acum = 0; PAPEIS.forEach(p => { const v = papeis[p].por_hora[h]; if (!v) return; const y0 = y(acum + v), alt = y(acum) - y0 - 2; acum += v;
     s += `<rect x="${i * w + w * .18}" y="${y0}" width="${w * .64}" height="${Math.max(1, alt)}" rx="2" fill="${css('--' + p)}"/>`; });
-    if (i % passo === 0) s += `<text x="${i * w + w / 2}" y="${H - fs * .25}" text-anchor="middle" fill="${css('--texto-2')}" font-size="${fs}" font-family="${mono()}">${h}h</text>`; });
+  });
+  rotulos.forEach(({h, x}) => { s += `<text x="${x}" y="${H - fs * .25}" text-anchor="middle" fill="${css('--texto-2')}" font-size="${fs}" font-family="${mono()}">${h}h</text>`; });
   const u = HORAS.length - 1;
   return s + `<text x="${u * w + w / 2}" y="${y(tot[u]) - fs * .3}" text-anchor="middle" fill="${css('--texto')}" font-size="${fs}" font-weight="600">${tot[u]}</text></svg>`;
 });

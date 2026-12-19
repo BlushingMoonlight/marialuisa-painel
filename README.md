@@ -23,4 +23,5 @@ do painel no n8n da Maria Luísa, e ficam só na tela.
 - `index.html`: a página.
 - `assets/painel.css` e `assets/painel.js`: o desenho e o comportamento.
 - `testes/painel.mjs`: o teste no Chromium do Playwright, a 1920 por 1080, com respostas inventadas no lugar do n8n
-  (`node testes/painel.mjs`; `CAPTURAS=<pasta>` grava uma foto de cada estado).
+  (`node testes/painel.mjs`; `CAPTURAS=<pasta>` grava uma foto de cada estado; `TRES=<arquivo>` serve uma cópia local
+  do three.js). A suíte inteira leva uns 2 minutos: o relógio do teste anda em passos de 250 ms, um quadro da cena por passo.
