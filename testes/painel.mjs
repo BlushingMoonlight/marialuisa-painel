@@ -108,7 +108,10 @@ const abrir = async ({guardado = {}, respostas, movimento = 'no-preference'} = {
 const visivel = (pagina, sel) => pagina.locator(sel).waitFor({state: 'visible', timeout: 5000});
 const classe = (pagina, c) => pagina.evaluate(c => document.getElementById('tv').classList.contains(c), c);
 const guardado = (pagina, k) => pagina.evaluate(k => localStorage.getItem('painel.' + k), k);
-const anda = (pagina, ms) => pagina.clock.runFor(ms);
+// O tempo anda em passos de 250 ms (fastForward): cada temporizador vencido dispara no passo dele, e a cena desenha um quadro
+// por passo. O runFor desenhava os 60 quadros de cada segundo, e a cena no WebGL por software (SwiftShader) levava mais
+// de 2 s reais por segundo do relógio: a suíte inteira passava de 10 minutos e parecia presa.
+const anda = async (pagina, ms) => { for (let t = 0; t < ms; t += 250) await pagina.clock.fastForward(Math.min(250, ms - t)); };
 const foto = async (pagina, nome) => { if (CAPTURAS) await pagina.screenshot({path: path.join(CAPTURAS, nome + '.png')}); };
 
 // Nada cortado a 1920 por 1080: cada texto cabe na própria caixa e tudo fica dentro da TV.
@@ -131,6 +134,16 @@ const nadaCortado = async pagina => {
   });
   assert.deepEqual(ruins, []);
 };
+// "Passos por hora": os rótulos das horas não se encostam nem saem do gráfico, de 1 a 24 horas no dia, em qualquer tela.
+const rotulosDasHoras = async pagina => pagina.evaluate(() => {
+  const fig = document.getElementById('g-horas').getBoundingClientRect(), out = [];
+  const rots = [...document.querySelectorAll('#g-horas text')].filter(t => /^\d+h$/.test(t.textContent)).map(t => ({t: t.textContent, r: t.getBoundingClientRect()}));
+  if (!rots.length) out.push('nenhum rótulo de hora');
+  rots.forEach((a, i) => { const b = rots[i + 1];
+    if (a.r.left < fig.left - 1 || a.r.right > fig.right + 1) out.push(a.t + ' sai do gráfico');
+    if (b && b.r.left - a.r.right < a.r.height * .3) out.push(a.t + ' encosta em ' + b.t + ` (${Math.round(b.r.left - a.r.right)} px)`); });
+  return out;
+});
 const semLixo = async pagina => { const t = await pagina.locator('#quadro').innerText(); assert.ok(!/NaN|undefined|null|Infinity|\[object/.test(t), 'texto com lixo: ' + t.match(/NaN|undefined|null|Infinity|\[object/)); };
 const txt = (pagina, id) => pagina.locator('#' + id).innerText();
 
@@ -415,6 +428,24 @@ await caso('movimento reduzido: o quadro não desliza e a cena não gira', async
   const b = await pagina.evaluate(() => JSON.stringify(document.getElementById('cena').medida.map(m => m.bola)));
   assert.equal(a, b, 'a cena girou');
   await foto(pagina, '9-movimento-reduzido');
+  await fim();
+});
+
+await caso('passos por hora: os rótulos das horas não se encostam, com 1 a 24 horas, de 390 a 3840 px de largura', async () => {
+  // a hora de agora (o "em") e a primeira hora com passo definem quantas horas o gráfico mostra
+  const dia = (agora, primeira) => { const d = structuredClone(NUMEROS); d.em = `2026-12-05T${String(agora).padStart(2, '0')}:20`;
+    Object.values(d.empresa.papeis).forEach(p => { p.por_hora = Array.from({length: 24}, (_, h) => (h >= primeira && h <= agora ? 3 + (h % 4) : 0)); }); return d; };
+  const casos = [[8, 8], [10, 8], [15, 8], [16, 8], [20, 8], [23, 0]];
+  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: dia(...casos[0])}]});
+  await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
+  for (const [i, c] of casos.entries()) {
+    if (i) { fila.splice(0, fila.length, {ok: true, numeros: dia(...c)}); await anda(pagina, 15500); } else await anda(pagina, 1000);
+    for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [3840, 2160], [2560, 1080]]) {
+      await pagina.setViewportSize({width, height}); await anda(pagina, 250);
+      assert.deepEqual(await rotulosDasHoras(pagina), [], `das ${c[1]}h às ${c[0]}h, em ${width} por ${height}`);
+    }
+    await pagina.setViewportSize({width: 1920, height: 1080});
+  }
   await fim();
 });
 
