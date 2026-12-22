@@ -222,7 +222,9 @@ await caso('com sessão: lê de 15 em 15 segundos, e cada número vai ao lugar c
   // as passagens tocam com 15 s de atraso, e a leitura seguinte vem 15 s depois
   await anda(pagina, 12500);
   await foto(pagina, '4-normal');
-  assert.equal(pedidos.length, 2);
+  // o relógio da página também anda com o tempo real: numa máquina ocupada cabe mais de uma leitura, sempre a cada 15 s
+  const passou = await pagina.evaluate(() => (Date.now() - Date.parse('2026-12-05T18:20:00Z')) / 1000);
+  assert.ok(pedidos.length >= 2 && pedidos.length <= 1 + Math.floor(passou / 15), `${pedidos.length} leituras em ${passou} s`);
   assert.deepEqual(pedidos[1].corpo, {acao: 'ler', sessao: S1});
   await nadaCortado(pagina); await semLixo(pagina);
   await fim();
