@@ -1,172 +1,166 @@
-
-/* O painel de TV da empresa de agentes da Maria Luísa: o desenho do protótipo 5, aprovado pelo Jean (DEC-296).
-   A fonte das medidas e das cores é o protótipo, no repositório do sistema (docs/design/painel/prototipo.html).
-   Sem fonte de fora: a do sistema e a monoespaçada do sistema. */
-/* VOICE trabalho: uma sala de controle, lida de longe, viva o tempo todo
-   IDEA o mapa de serviços de um sistema de agentes (cada passagem vira uma partícula na hora) com o quadro de indicadores em volta
-   PICTURE a cena 3D da empresa no meio da TV: os 6 papéis e o que fica fora (o Jean, a internet, os contatos), girando, com as partículas andando nas ligações
-   COLOUR protótipo 5: o fundo quase preto, os blocos de vidro escuro com linhas finas; cor só onde carrega sentido: uma cor
-     contida por papel (sempre com o nome escrito, e o único brilho de "neon" fica na cena), o vermelho só no "esperam você",
-     o verde com "✓" só na meta batida e o laranja com "freada" só na frente parada
-   TYPE a fonte do sistema para o texto e os números grandes; a monoespaçada do sistema para o que é técnico (a hora, os
-     eixos, as contas, as notas dos títulos); 5 tamanhos fixos (72, 48, 36, 28 e 22 px numa TV de 1080 linhas)
-   LAYOUT protótipo 5: a mesma grade de 24 colunas e a régua de 8 px; mais respiro: margem de 40 px, 32 px entre todos os
-     blocos e 32 px dentro de cada um; as bordas de cada fileira caem nas mesmas colunas */
+/* O painel de TV da empresa de agentes da Maria Luísa. O que aparece e o que quer dizer é do fluxo (docs/fluxo/painel.md do
+   repositório do sistema); aqui é só como aparece.
+   A IDEIA: o palco. A empresa trabalha à esquerda, numa cena só, sem caixas; o número que pede ação fica em cima dela, do
+     tamanho que se lê do outro lado da sala. A coluna da direita é o livro do dia: hoje primeiro, depois os negócios e as contas.
+   A ORDEM DO OLHO: 1) quantos esperam o Jean; 2) a empresa agora, na cena e nas 3 frases embaixo dela; 3) hoje; 4) o resto.
+   A LETRA: Barlow Semi Condensed (a família das placas de estrada: aberta, estreita e feita para ser lida de longe), do
+     próprio repositório; nada abaixo de 22 px numa TV de 1920 por 1080.
+   A COR: ardósia, para a sombra da cena aparecer; o vermelho só no que espera o Jean; o laranja com a palavra "freada" ou a
+     falha; o verde com "✓" ou no ponto da cerca ligada; uma cor por papel, a mesma na cena e nas colunas. */
+@font-face{font-family:"Barlow SC";src:url(fontes/barlow-semi-condensed-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow SC";src:url(fontes/barlow-semi-condensed-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Barlow SC";src:url(fontes/barlow-semi-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{
-  --fundo:#05070b;--painel:rgba(13,18,28,.74);--painel-solido:#0c1119;--linha:rgba(170,195,230,.12);--canto:rgba(190,212,240,.42);
-  --texto:#e6ecf4;--texto-2:#8f9bb0;--neutro:#26324a;--neutro-2:#55678a;
-  /* as cores dos papéis, contidas (protótipo 4): a mesma claridade, croma menor, conferidas para daltonismo */
-  --diretora:#4f8fd6;--supervisora:#d0804a;--pesquisadora:#1fae95;--maria:#b8902a;--revisora:#d06d9f;--analista:#4caf5a;
-  --alerta:#dc3c3d;--bom:#7ccf86;--atencao:#e8935f;--verba:#c3ccd9;
-  --mono:ui-monospace,"SF Mono","SFMono-Regular","Cascadia Mono","Roboto Mono","DejaVu Sans Mono",Menlo,Consolas,monospace;
+  --fundo:#10181b;--fundo-2:#1a2529;--painel-solido:#1a2529;--linha:rgba(214,232,230,.17);
+  --texto:#f2f4f0;--texto-2:#a9b8b7;--neutro:#33444a;--neutro-2:#6d8389;
+  /* as cores dos papéis: a mesma família de antes, conferidas entre si para daltonismo */
+  --diretora:#5b9ce2;--supervisora:#e08a50;--pesquisadora:#27bfa4;--maria:#d3a636;--revisora:#e07fb0;--analista:#62bf6c;
+  --alerta:#ff6b57;--bom:#86d991;--atencao:#ffa06b;--verba:#d9dfd9;
+  --letra:"Barlow SC","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--mono:var(--letra);
+  /* a cena (o cena.js lê daqui) */
+  --cena-tema:escuro;--cena-chao:#33464c;--cena-mesa:#223130;--cena-base:#3d5258;--cena-metal:#aebfc0;--cena-neutro:#8fa09f;
 }
 .tv{
-  --px:calc(100cqh / 1080);          /* 1 px de uma TV de 1080 linhas */
+  --px:calc(100cqw / 1920);          /* 1 px de uma TV de 1920 colunas */
   --u:calc(8 * var(--px));           /* a régua: 8 px */
-  --t1:calc(72 * var(--px));         /* o número do "esperam você" */
-  --t2:calc(48 * var(--px));         /* os números do alto */
-  --t3:calc(36 * var(--px));         /* os números dentro dos blocos */
-  --t4:calc(28 * var(--px));         /* os títulos e os nomes dos papéis */
-  --t5:calc(22 * var(--px));         /* o texto (o menor da TV) */
+  --t0:calc(300 * var(--px));        /* o número que pede ação */
+  --t1:calc(128 * var(--px));        /* os abordados de hoje */
+  --t2:calc(56 * var(--px));         /* os números do dia, a hora e o "esperam você" */
+  --t3:calc(38 * var(--px));         /* os números dentro dos blocos */
+  --t4:calc(30 * var(--px));         /* os títulos, os papéis e as 3 frases */
+  --t5:calc(23 * var(--px));         /* o texto */
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-/* a TV inteira, sempre 16:9, no meio da tela; o que sobra fica preto */
-body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto)}
-/* o fundo da TV: quase preto, uma luz fria e baixa no meio e uma trama de pontos a 32 px, quase invisível (o vidro tem o que desfocar) */
-.tv{container-type:size;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));color:var(--texto);overflow:hidden;position:relative;font-variant-numeric:tabular-nums;
-  background:radial-gradient(ellipse 70% 60% at 30% 45%,rgba(60,90,140,.16),transparent 70%),radial-gradient(circle at center,rgba(150,175,215,.07) 0 calc(1 * var(--px)),transparent calc(1.5 * var(--px))) 0 0/calc(4 * var(--u)) calc(4 * var(--u)),var(--fundo)}
-/* a grade: 24 colunas; fileiras de 112 px, o resto (512 px) e 312 px; margem de 40 px e 32 px entre os blocos (tudo múltiplo de 8) */
-.quadro{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,1fr);grid-template-rows:calc(14 * var(--u)) 1fr calc(39 * var(--u));gap:calc(4 * var(--u));padding:calc(5 * var(--u));animation:desliza 600s steps(12) infinite}
-@keyframes desliza{0%,100%{transform:translate(0,0)}25%{transform:translate(.25cqw,.3cqh)}50%{transform:translate(0,.5cqh)}75%{transform:translate(-.25cqw,.3cqh)}}
-.topo,.negocios,.baixo{display:contents}
-/* "O que está acontecendo agora" (DEC-447): uma faixa própria, larga, entre a fileira de cima e a do meio, em cima dos
-   dois negócios, que cederam a altura dela sem perder nada do que mostram; a cena, ao lado, fica na altura de antes */
-/* a coluna da direita da fileira do meio: a faixa em cima, com a altura dela, e os dois negócios embaixo, com o resto;
-   a cena, à esquerda, fica na altura de antes */
-.direita{display:flex;flex-direction:column;gap:calc(4 * var(--u));min-height:0}
-.direita .negocios{display:grid;grid-template-columns:1fr 1fr;gap:calc(4 * var(--u));flex:1 1 auto;min-height:0}
-.direita .negocios>.caixa{grid-column:auto;min-height:0}
-.caixa.faixa{flex:none;padding:calc(1.5 * var(--u)) calc(4 * var(--u))}
-.caixa.faixa h2{margin:0 0 calc(.75 * var(--u));font:400 var(--t5)/1 var(--mono);color:var(--texto-2);letter-spacing:0}
-.agora{list-style:none;margin:0;padding:0;display:grid;gap:calc(.5 * var(--u));font-size:var(--t5);line-height:1.15;color:var(--texto)}
-.agora li{padding-left:calc(2 * var(--u));border-left:calc(2 * var(--px)) solid var(--neutro-2)}
-.agora li.atencao{border-left-color:var(--atencao)}
-.agora li.depois{color:var(--texto-2)}
-.agora time{font:600 var(--t5)/1 var(--mono)}
-/* os dois negócios, mais compactos, para dar a altura da faixa, sem tirar nada do que mostram */
-.negocios>.caixa{padding:calc(2 * var(--u)) calc(4 * var(--u))}
-.negocios>.caixa h2{margin-bottom:calc(.5 * var(--u))}
-.negocios .nums{grid-auto-rows:calc(4.5 * var(--u));margin-bottom:var(--u)}
-.negocios .fig{min-height:calc(10 * var(--u))}
-.negocios .funil{grid-auto-rows:calc(3 * var(--u));margin-top:var(--u)}
-.c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
-/* o bloco de vidro: fundo escuro translúcido e desfocado, a borda de 1 px, um fio de luz no alto e dois cantos de mira finos */
-.caixa,.kpi{background:var(--painel);border:1px solid var(--linha);border-radius:var(--u);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);backdrop-filter:blur(calc(2 * var(--u))) saturate(1.2);position:relative}
-.caixa::before,.caixa::after{content:"";position:absolute;width:calc(2 * var(--u));height:calc(2 * var(--u));pointer-events:none;border:0 solid var(--canto)}
-.caixa::before{left:0;top:0;border-left-width:calc(2 * var(--px));border-top-width:calc(2 * var(--px));border-top-left-radius:var(--u)}
-.caixa::after{right:0;bottom:0;border-right-width:calc(2 * var(--px));border-bottom-width:calc(2 * var(--px));border-bottom-right-radius:var(--u)}
-.caixa{padding:calc(4 * var(--u));display:flex;flex-direction:column;overflow:hidden}
-/* o mesmo título em todos os blocos: o nome à esquerda e uma nota técnica, em monoespaçada, à direita */
-.caixa h2,.cena .cab{font-size:var(--t4);font-weight:600;margin:0 0 calc(3 * var(--u));line-height:calc(32 * var(--px));display:flex;justify-content:space-between;align-items:baseline;gap:calc(3 * var(--u));white-space:nowrap;letter-spacing:.01em}
-.caixa h2 small,.cena .cab small{font:400 var(--t5)/1 var(--mono);color:var(--texto-2);letter-spacing:0}
-/* os indicadores do alto: o mesmo bloco, o número em 48 px e o rótulo em 22 px embaixo, 12 px entre os dois */
-.kpi{padding:calc(1.5 * var(--u)) calc(2 * var(--u));display:flex;flex-direction:column;justify-content:center;gap:calc(1.5 * var(--u));white-space:nowrap;overflow:hidden}
-.kpi .linha{display:flex;align-items:baseline;gap:var(--u)}
-.kpi b{font-size:var(--t2);line-height:1;font-weight:700;letter-spacing:-.01em}
-.kpi b small{font-size:var(--t4);font-weight:600;margin-right:var(--u)}
-.kpi .d{font:600 var(--t5)/1 var(--mono)}
-.kpi>span{font-size:var(--t5);color:var(--texto-2);line-height:1.15}
-.kpi.espera{flex-direction:row;align-items:center;justify-content:flex-start;gap:calc(3 * var(--u));padding:calc(2 * var(--u)) calc(4 * var(--u));border-color:color-mix(in srgb,var(--alerta) 60%,transparent);background:color-mix(in srgb,var(--alerta) 13%,var(--painel));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 calc(4 * var(--u)) color-mix(in srgb,var(--alerta) 22%,transparent)}
-/* o único brilho do quadro fora da cena: o número que pede ação */
-.kpi.espera b{font-size:var(--t1);color:#ff6b6b;text-shadow:0 0 calc(3 * var(--u)) rgba(255,90,90,.45)}
-.kpi.espera strong{display:block;font-size:var(--t4);font-weight:600;color:var(--texto);line-height:1.2;margin-bottom:var(--u)}
-.kpi.espera span{display:block;font-size:var(--t5);color:var(--texto-2);line-height:1.2}
-.nada .kpi.espera{border-color:var(--linha);background:var(--painel);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.nada .kpi.espera b{color:var(--texto-2);text-shadow:none}
-.kpi .spark{height:calc(4 * var(--u));flex:1 1 auto;align-self:center}
-/* o teto do dia: o número e o rótulo na mesma altura dos outros indicadores; a barra fina em pé, à direita, enchendo de
-   baixo para cima (revisão do protótipo 5: na margem de baixo, ela passava pelas letras do rótulo; 8 px abaixo do rótulo,
-   ela tocaria a borda do bloco; ao lado do número, ficava curta demais para ler) */
-.kpi .barra{position:absolute;right:calc(2 * var(--u));top:calc(1.5 * var(--u));bottom:calc(1.5 * var(--u));width:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
-.kpi .barra i{position:absolute;inset:auto 0 0 0;background:var(--verba);border-radius:var(--u)}
-.kpi .barra.perto i{background:var(--atencao)}
-.kpi.hora{align-items:flex-end;text-align:right;padding-left:0;padding-right:0;background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.kpi.hora b{font-family:var(--mono);font-weight:600;letter-spacing:-.02em}
-.kpi.hora>span{font-family:var(--mono)}
-.semrede .kpi.hora>span{color:var(--atencao)}
-/* a diferença para ontem: o sinal já diz se subiu; sem cor, para não competir com o que tem sentido */
-.sobe,.desce{color:var(--texto-2)}
-/* a cena */
-.cena{position:relative;padding:0}
+body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1.5 var(--letra);color:var(--texto)}
+/* de 16:9 (a TV) a 4:3 (o iPad deitado), a tela inteira; fora disso, o que sobra fica preto */
+.tv{container-type:size;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 3 / 4));color:var(--texto);overflow:hidden;position:relative;font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse 62% 75% at 31% 44%,var(--fundo-2),transparent 78%) var(--fundo)}
+.quadro{position:absolute;inset:0;display:grid;padding:calc(5.5 * var(--u)) calc(6 * var(--u));column-gap:calc(7 * var(--u));grid-template-columns:calc(1130 * var(--px)) minmax(0,1fr);
+  transition:filter .6s cubic-bezier(.4,0,.2,1);animation:desliza 600s steps(12) infinite}
+.palco,.livro{display:flex;flex-direction:column;min-height:0;position:relative}
+.palco{gap:calc(3 * var(--u))}
+.livro{gap:calc(2.5 * var(--u))}
+.tela-carregando .quadro,.tela-endereco .quadro,.tela-pedir .quadro,.tela-codigo .quadro,.tela-desligado .quadro,.tela-problema .quadro{visibility:hidden}
+@keyframes desliza{0%,100%{transform:translate(0,0)}25%{transform:translate(.2cqw,.3cqh)}50%{transform:translate(0,.4cqh)}75%{transform:translate(-.2cqw,.3cqh)}}
+
+.caixa{display:flex;flex-direction:column;position:relative}
+.caixa h2,.cena .cab{font-size:var(--t4);font-weight:600;margin:0;line-height:1.1;display:flex;justify-content:space-between;align-items:baseline;gap:calc(2 * var(--u));white-space:nowrap}
+.caixa h2 small,.cena .cab small{font:400 var(--t5)/1 var(--letra);color:var(--texto-2)}
+.vazio{font-size:var(--t5);line-height:1.2;color:var(--texto-2);margin:calc(1.5 * var(--u)) 0 0}
+
+/* 1) o que espera o Jean: em cima da cena, lido do outro lado da sala */
+.kpi{display:flex;white-space:nowrap}
+.kpi b{flex:none;font-weight:600;letter-spacing:-.015em}
+.kpi.espera{position:absolute;left:0;top:0;z-index:2;align-items:flex-start;gap:calc(3.5 * var(--u))}
+.kpi.espera b{font-size:var(--t0);line-height:.72;height:calc(.715 * var(--t0));color:var(--alerta);letter-spacing:-.035em;margin-left:calc(-1 * var(--u));transition:color .6s}
+.kpi.espera strong{display:block;font-size:var(--t2);font-weight:600;line-height:1}
+.kpi.espera div>span{display:block;font-size:var(--t4);line-height:1;color:var(--texto);margin-top:calc(1.5 * var(--u))}
+.nada .kpi.espera b{color:var(--texto-2)}
+.nada .kpi.espera div>span{color:var(--texto-2)}
+
+/* 2) a empresa agora: a cena vai até as bordas da TV, por trás do número; o --foco diz onde a empresa cabe inteira */
+.cena{flex:1 1 0;min-height:0;margin:calc(-5.5 * var(--u)) calc(-5 * var(--u)) calc(-5 * var(--u)) calc(-6 * var(--u));--foco-e:26;--foco-d:20;--foco-t:204;--foco-b:56}
 .cena canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cena .cab{position:absolute;left:calc(4 * var(--u));top:calc(4 * var(--u));right:calc(4 * var(--u));z-index:2;margin:0}
-/* a cerca na nota do título, como nos outros blocos; só o ponto tem cor (ligada) */
-.cena .cab small.cerca{display:inline-flex;align-items:center;gap:var(--u)}
-.cerca::before{content:"";width:var(--u);height:var(--u);border-radius:50%;background:var(--bom);box-shadow:0 0 var(--u) var(--bom)}
-.semrede .cerca::before{background:var(--texto-2);box-shadow:none}
+.cena .cab{position:absolute;right:calc(5 * var(--u));top:calc(5.5 * var(--u));z-index:2;flex-direction:column;align-items:flex-end;gap:var(--u)}
+.cena .cab small.cerca{display:inline-flex;align-items:center;gap:var(--u);color:var(--texto)}
+.cerca::before{content:"";width:calc(1.5 * var(--u));height:calc(1.5 * var(--u));border-radius:50%;background:var(--bom)}
+.cerca-desligada .cerca::before{background:var(--atencao);border-radius:0}
+.cerca-desligada .cena .cab small.cerca{color:var(--atencao);font-size:var(--t4);font-weight:600}
+.semrede .cerca::before{background:var(--texto-2);border-radius:50%}
 .rotulos{position:absolute;inset:0;pointer-events:none;z-index:1}
-/* protótipo 5 (revisão): os rótulos dos papéis em duas faixas fixas, nas bordas da cena, fora do desenho; cada um com uma
-   linha-guia fina na cor do papel até a esfera, para nunca ficar ao lado da esfera errada nem cobrir o n8n */
-.rot{position:absolute;left:0;top:0;transition:opacity .35s cubic-bezier(.4,0,.2,1);text-align:left;white-space:nowrap;line-height:1.1;padding:calc(.5 * var(--u)) calc(1.5 * var(--u));border-radius:calc(.75 * var(--u));background:rgba(10,14,22,.82);border:1px solid var(--linha);border-left:calc(2 * var(--px)) solid var(--cor,var(--linha));width:calc(31 * var(--u))}
-.rot.dir{text-align:right;border-left:1px solid var(--linha);border-right:calc(2 * var(--px)) solid var(--cor,var(--linha))}
-.rot b{display:block;font-size:var(--t4);font-weight:600}
-.rot b em{font:600 var(--t5)/1 var(--mono);font-style:normal;color:var(--texto-2);margin-left:var(--u)}
-.rot.curto span{display:none}
-.rot span{display:block;font-size:var(--t5);line-height:1.12;color:var(--texto);white-space:normal;margin-top:calc(.25 * var(--u))}
-.rot.fora{background:transparent;border-color:transparent;padding:calc(.5 * var(--u)) var(--u);width:auto}
-.rot.fora b{font:600 var(--t5)/1.15 var(--mono);color:var(--texto-2);letter-spacing:.04em;margin:0}
-.guias{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.semdesenho{position:absolute;inset:0;display:none;place-items:center;font-size:var(--t4);color:var(--texto-2)}
-/* os dois negócios: o mesmo desenho, as mesmas medidas; os abordados de hoje ficam no gráfico e os leads no funil (protótipo 5) */
-.nums{display:grid;grid-auto-rows:calc(6 * var(--u));align-items:center;margin-bottom:calc(3 * var(--u))}
-.nums div{display:grid;grid-template-columns:calc(9 * var(--u)) 1fr;align-items:baseline;font-size:var(--t5);color:var(--texto-2);white-space:nowrap}
+.rot{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;line-height:1;text-shadow:0 0 calc(.75 * var(--u)) var(--fundo),0 0 calc(.75 * var(--u)) var(--fundo),0 0 calc(.25 * var(--u)) var(--fundo)}
+.rot b{display:block;font-size:calc(27 * var(--px));font-weight:600}
+.rot b em{font-style:normal;font-weight:500;color:var(--texto-2);margin-left:calc(.25 * var(--u))}
+.rot span{display:block;font-size:var(--t5);margin-top:calc(.5 * var(--u))}
+.rot.fora b{font-size:var(--t5);font-weight:500;color:var(--texto-2)}
+.semdesenho{display:none}
+.cena.lista .semdesenho{display:block;position:absolute;left:calc(6 * var(--u));bottom:calc(2 * var(--u));font-size:var(--t5);color:var(--texto-2)}
+.cena.lista .rotulos{inset:calc(38 * var(--u)) calc(5 * var(--u)) calc(7 * var(--u)) calc(6 * var(--u));display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3 * var(--u))}
+.cena.lista .rot{position:static;text-align:left;border-top:1px solid var(--linha);padding-top:calc(2 * var(--u))}
+/* as 3 frases: a legenda da cena, cada uma numa linha */
+.faixa{margin-right:calc(-5 * var(--u))}
+.faixa h2{font-size:var(--t5);font-weight:500;color:var(--texto-2)}
+.agora{list-style:none;margin:calc(1.25 * var(--u)) 0 0;padding:0;display:grid;grid-auto-rows:calc(38 * var(--px));align-items:center}
+.agora li{font-size:var(--t4);font-weight:500;line-height:1.15;white-space:nowrap;overflow:hidden}
+.agora li.justa{font-weight:400;letter-spacing:-.012em}
+.agora li.atencao::before{content:"";display:inline-block;width:calc(1.75 * var(--u));height:calc(1.75 * var(--u));background:var(--atencao);margin-right:calc(1.5 * var(--u))}
+.agora li.depois{color:var(--texto-2)}
+.agora time{font-weight:600}
+
+/* 3) hoje */
+.dia{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:calc(5 * var(--u))}
+.dia .kpi{align-items:center;gap:calc(1.75 * var(--u));border-top:1px solid var(--linha);height:calc(9.5 * var(--u))}
+.dia .kpi b{font-size:var(--t2);line-height:1}
+.dia .kpi div{display:flex;flex-direction:column;justify-content:flex-end;height:calc(5.75 * var(--u));gap:calc(.75 * var(--u));flex:1 1 auto}
+.dia .kpi span{font-size:var(--t5);line-height:1;color:var(--texto-2)}
+.dia .kpi .d{font-weight:600;color:var(--texto)}
+.dia .kpi .d:empty{display:none}
+.dia .kpi.principal,.dia .kpi.hora{border:0;height:calc(14.5 * var(--u));align-items:flex-start}
+.dia .kpi.principal{grid-column:1/-1;gap:calc(2 * var(--u));align-items:flex-start}
+.dia .kpi.principal b{font-size:var(--t1);line-height:.74;letter-spacing:-.03em}
+.dia .kpi.principal div{align-self:flex-start;height:calc(.72 * var(--t1));justify-content:flex-end}
+.dia .kpi.principal .d{font-size:var(--t3)}
+.dia .kpi.principal span:last-child{font-size:var(--t4);color:var(--texto)}
+.dia .kpi.hora{position:absolute;right:0;top:0;flex-direction:column;align-items:flex-end;gap:calc(1.5 * var(--u))}
+.dia .kpi.hora b{line-height:.76;font-weight:500}
+.semrede .kpi.hora>span{color:var(--atencao)}
+.kpi .spark{height:calc(2.5 * var(--u));width:100%;max-width:calc(17 * var(--u));overflow:visible}
+.kpi .barra{display:block;position:relative;height:var(--u);max-width:calc(17 * var(--u));background:var(--neutro);overflow:hidden}
+.kpi .barra i{position:absolute;inset:0 auto 0 0;background:var(--verba);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.kpi .barra.perto i{background:var(--atencao)}
+.mudou{animation:mudou 2.4s cubic-bezier(.2,0,.2,1)}
+@keyframes mudou{0%,35%{color:#fff;text-shadow:0 0 calc(3 * var(--u)) currentColor}100%{text-shadow:0 0 0 transparent}}
+
+/* 4) os dois negócios: o mesmo desenho */
+.negocios{flex:1 1 calc(47 * var(--u));display:grid;grid-template-columns:1fr 1fr;gap:calc(5 * var(--u));min-height:0}
+.negocios>.caixa{border-top:calc(2 * var(--px)) solid var(--texto-2);padding-top:calc(1.5 * var(--u));min-height:0}
+.nums{display:grid;grid-auto-rows:calc(5 * var(--u));align-items:center;margin-top:calc(.5 * var(--u))}
+.nums div{display:flex;align-items:baseline;gap:calc(1.25 * var(--u));font-size:var(--t5);line-height:1;color:var(--texto-2);white-space:nowrap}
 .nums b{font-size:var(--t3);line-height:1;color:var(--texto);font-weight:600}
 .nums b small{font-size:var(--t5);font-weight:600}
-.nums.um{margin-bottom:calc(2 * var(--u))}
-.nums.um div{grid-template-columns:auto 1fr;gap:calc(1.5 * var(--u))}
-.fig{position:relative;flex:1 1 auto;min-height:calc(8 * var(--u))}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.funil{display:grid;grid-auto-rows:calc(4 * var(--u));align-items:center;margin-top:calc(3 * var(--u))}
-.funil div{white-space:nowrap;display:grid;grid-template-columns:calc(24 * var(--u)) 1fr calc(6 * var(--u)) calc(4 * var(--u));align-items:center;gap:calc(1.5 * var(--u));font-size:var(--t5);line-height:1;color:var(--texto-2)}
-.funil i{display:block;height:calc(.5 * var(--u));border-radius:0 calc(.5 * var(--u)) calc(.5 * var(--u)) 0;background:var(--neutro-2)}
+.fig{position:relative;flex:1 1 auto;min-height:calc(9 * var(--u))}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:var(--letra)}
+.negocios .fig{margin-top:calc(1 * var(--u))}
+.funil{display:grid;grid-auto-rows:calc(4.1 * var(--u));margin-top:calc(.5 * var(--u))}
+.funil div{position:relative;white-space:nowrap;display:grid;grid-template-columns:1fr auto minmax(calc(5 * var(--u)),auto);align-items:center;gap:var(--u);font-size:var(--t5);line-height:1;color:var(--texto-2)}
+.funil i{position:absolute;left:0;bottom:0;height:calc(.5 * var(--u));background:var(--neutro-2)}
+.funil div::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--linha)}
 .funil div:last-child{color:var(--texto)}
 .funil div:last-child i{background:var(--texto)}
-.funil b{text-align:right;font:600 var(--t5)/1 var(--mono);color:var(--texto)}
-.funil small{font:600 var(--t5)/1 var(--mono);text-align:right}
-/* as frentes (revisão do protótipo 5): cada frente numa linha só, com folga de 12 px ou mais até a divisória: o nome, o
-   trilho com os contatos medidos, quem pôs a meta e quando (em monoespaçada) e o resultado contra a meta */
-.frentes{display:grid;grid-auto-rows:1fr;flex:1 1 auto}
-.fr{display:grid;grid-template-columns:minmax(0,1fr) calc(13 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));gap:0 calc(2 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
-/* o nicho e a cidade da frente (DEC-447), na letra do texto, para caber a cidade; o nome muito longo termina em reticências */
-.fr>b{font-size:var(--t5);font-weight:600;line-height:1.1;white-space:normal;overflow:hidden}
-/* com 4 a 6 frentes, cada uma numa linha: o nome fica numa linha só */
-.frentes.muitas .fr>b{white-space:nowrap}
-/* de 4 a 6 frentes: todas na TV, com o resultado na letra menor, para caber cada uma numa linha */
-.frentes.muitas .fr .res{font-size:var(--t5)}
-/* o trilho dos contatos em cima da conta, para sobrar largura ao nome */
-.fr .meio{display:flex;flex-direction:column;align-items:stretch;gap:calc(.75 * var(--u))}
-.fr .meio .trilho{flex:none}
-.trilho{position:relative;flex:1 1 auto;height:calc(.5 * var(--u));border-radius:var(--u);background:var(--neutro);overflow:hidden}
-.trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto);border-radius:var(--u)}
-.fr .conta{font:400 var(--t5)/1 var(--mono);color:var(--texto-2)}
-.fr .quem{font-size:var(--t5);line-height:1;color:var(--texto-2)}
-.fr .res{text-align:right;font-size:var(--t4);font-weight:700;line-height:1;color:var(--texto)}
+.funil b{text-align:right;font-weight:600;color:var(--texto)}
+.funil small{justify-self:end;font:500 var(--t5)/1 var(--letra);text-align:right}
+/* as frentes: cada uma numa linha só */
+.b-frentes{min-height:calc(27 * var(--u))}
+.frentes{display:grid;grid-auto-rows:minmax(calc(4.25 * var(--u)),1fr);flex:1 1 auto;margin-top:calc(1 * var(--u))}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) calc(25 * var(--u)) calc(20 * var(--u)) calc(16 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
+.fr>b{font-size:var(--t4);font-weight:600;line-height:1.1;overflow:hidden}
+.fr .meio{display:grid;grid-template-columns:1fr auto;align-items:center;gap:calc(1.5 * var(--u))}
+.trilho{position:relative;height:var(--u);background:var(--neutro);overflow:hidden}
+.trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto)}
+.fr .conta,.fr .quem{font-size:var(--t5);line-height:1;color:var(--texto-2)}
+.fr .res{text-align:right;font-size:var(--t4);font-weight:600;line-height:1;color:var(--texto)}
 .fr.batida .res{color:var(--bom)}
 .fr.freada .trilho i{background:var(--atencao)}
 .fr.freada .res,.fr.freada .conta{color:var(--atencao)}
-.lado{flex:1 1 auto;display:grid;grid-template-columns:1fr auto;gap:calc(4 * var(--u))}
-.marca{display:grid;grid-auto-rows:calc(4 * var(--u));align-content:start;align-items:center;font-size:var(--t5);line-height:1;color:var(--texto-2)}
-.marca span{display:inline-flex;align-items:center;gap:var(--u)}
-.marca i{flex:none;width:var(--u);height:var(--u);border-radius:calc(.25 * var(--u));display:inline-block}
-.sub{font-size:var(--t5);color:var(--texto-2);margin:0;line-height:1.15}
-.sub.pe{margin:calc(3 * var(--u)) 0 0;color:var(--texto)}
-.semrede .quadro{filter:saturate(.35) brightness(.7)}
-@media (prefers-reduced-motion:reduce){.quadro{animation:none}}
+.frentes.muitas .fr>b,.frentes.muitas .fr .res{font-size:calc(25 * var(--px))}
+/* as contas do dia e do mês */
+.contas{display:grid;grid-template-columns:1fr 1fr;gap:calc(5 * var(--u));flex:.4 1 calc(39 * var(--u));min-height:0}
+.contas>.caixa{border-top:calc(2 * var(--px)) solid var(--texto-2);padding-top:calc(1.5 * var(--u))}
+.b-horas .fig{margin-top:var(--u)}
+.b-verba .nums{margin-bottom:var(--u)}
+.marca{display:grid;grid-template-columns:repeat(2,auto);justify-content:space-between;grid-auto-rows:calc(28 * var(--px));align-items:center;font-size:var(--t5);line-height:1;color:var(--texto-2);margin-top:var(--u)}
+.marca span{display:inline-flex;align-items:center;gap:var(--u);white-space:nowrap}
+.marca i{flex:none;width:calc(1.5 * var(--u));height:calc(1.5 * var(--u));display:inline-block}
+
+/* os estados */
+.falta{color:var(--texto-2)!important}              /* o número que não veio: um traço, nunca um número inventado */
+.semrede .quadro{filter:saturate(.25) brightness(.62)}
+.kpi .barra[hidden]{display:none}
+.noite{--texto:#babfb8;--texto-2:#829190;--fundo:#090e10;--fundo-2:#10171a;--alerta:#e55f4d}
 .reduzido .quadro{animation:none}
-@media (prefers-reduced-motion:reduce){.quadro{animation:none}}
-/* o que falta (o banco não mandou o número): um traço, nunca um número inventado */
-.falta{color:var(--texto-2)}
+.reduzido *{transition:none!important}
+@media (prefers-reduced-motion:reduce){.quadro{animation:none}.mudou{animation:none}}
 
 /* a entrada da TV (seção 4 do fluxo): o endereço uma vez, o código do WhatsApp e o "desligado"; por cima do quadro */
 .entrada{position:absolute;inset:0;display:none;place-items:center;background:var(--fundo);z-index:5}
