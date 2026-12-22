@@ -33,7 +33,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
   };
   estudio(); mundo.environmentIntensity = CLARO ? .75 : .7;
   const chave = new THREE.DirectionalLight('#fff3e4', CLARO ? 2.4 : 2.9); chave.position.set(-13, 24, 11); chave.castShadow = true;
-  Object.assign(chave.shadow.camera, {left: -23, right: 23, top: 15, bottom: -15, near: 5, far: 55}); chave.shadow.mapSize.set(2048, 1024); chave.shadow.radius = 5; chave.shadow.bias = -.0006; chave.shadow.normalBias = .03; mundo.add(chave);
+  Object.assign(chave.shadow.camera, {left: -23, right: 23, top: 15, bottom: -15, near: 5, far: 55}); chave.shadow.mapSize.set(1536, 1024); chave.shadow.radius = 5; chave.shadow.bias = -.0006; chave.shadow.normalBias = .03; mundo.add(chave);
   const contra = new THREE.DirectionalLight('#cfe4ff', CLARO ? .5 : 1.3); contra.position.set(12, 9, -18); mundo.add(contra);
 
   // ---------- os materiais ----------
@@ -208,7 +208,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
   // a placa de vídeo reiniciou (a TV dormiu): a luz e a sombra são refeitas
   tela.addEventListener('webglcontextrestored', () => { estudio(); sombra = true; });
 
-  let antes = performance.now(), textoT = -1e9, rotT = -1e9, sombraT = 0, expo = 1, lentos = 0, contados = 0, piorou = 0;
+  let antes = performance.now(), textoT = -1e9, rotT = -1e9, sombraT = 0, expo = 1, lentos = 0, contados = 0, janela = 0, piorou = 0;
   const quadro = agora => {
     requestAnimationFrame(quadro);
     if (agora - antes < 1000 / QUADROS - 3) return;
@@ -218,7 +218,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
     if (!visivel) return;
     // o navegador fraco: se um em cada três quadros atrasa, a cena fica um pouco menos nítida, nunca mais lenta;
     // depois de 10 minutos em dia, ela tenta de novo a nitidez de antes
-    contados++; if (passou > 60) lentos++; if (contados >= 150) { if (lentos > 50 && nitidez > .55 && document.visibilityState === 'visible') { nitidez *= .82; piorou = agora; tam(); } else if (nitidez < 1 && lentos < 5 && agora - piorou > 6e5) { nitidez = Math.min(1, nitidez / .82); piorou = agora; tam(); } contados = lentos = 0; }
+    contados++; if (passou > 60) lentos++; if (contados >= 12 && agora - janela > 4000) { janela = agora; if (lentos > contados / 3 && nitidez > .55 && document.visibilityState === 'visible') { nitidez *= .82; piorou = agora; tam(); } else if (nitidez < 1 && lentos < contados / 30 && agora - piorou > 6e5) { nitidez = Math.min(1, nitidez / .82); piorou = agora; tam(); } contados = lentos = 0; }
     giro = parado ? .03 : Math.sin(agora / 19000) * .07; camera();
     let mexeu = false;
     for (let i = voando.length - 1; i >= 0; i--) { const p = voando[i], cv = curvas[p.k]; p.t += dt / p.dur; cv.aceso = 1;
@@ -236,7 +236,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
       refletir(n); });
     // a luz da cena: cheia com a empresa trabalhando, baixa com a cerca desligada, e mais baixa à noite
     const alvoE = (tv.classList.contains('cerca-desligada') ? .5 : 1) * (tv.classList.contains('noite') ? .62 : 1); expo += (alvoE - expo) * (parado ? 1 : Math.min(1, dt * 1.5)); render.toneMappingExposure = expo;
-    if ((mexeu || sombra) && agora - sombraT > 90) { render.shadowMap.needsUpdate = true; sombraT = agora; sombra = false; }
+    if ((mexeu || sombra) && agora - sombraT > 150) { render.shadowMap.needsUpdate = true; sombraT = agora; sombra = false; }
     render.render(mundo, cam);
     if (agora - textoT > 400) { textoT = agora; NOS.forEach(n => { const t = textoRot(n); if (t !== n.texto) { n.texto = t; n.el.innerHTML = t; n.el.classList.toggle('faz', t.includes('<span>')); n.medir = true; } }); }
     if (agora - rotT > 83) { rotT = agora; rotulosNoLugar(); }

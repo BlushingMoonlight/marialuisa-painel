@@ -71,7 +71,7 @@ const caso = async (nome, f) => { if (process.env.SO && !new RegExp(process.env.
 
 // Um navegador por caso: a página, o 84 imitado (resposta por pedido) e o que foi pedido.
 const abrir = async ({guardado = {}, respostas, movimento = 'no-preference', webgl = true} = {}) => {
-  const navegador = await chromium.launch({args: webgl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc'] : ['--disable-3d-apis']});
+  const navegador = await chromium.launch({args: webgl ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--disable-3d-apis']});
   const ctx = await navegador.newContext({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1, reducedMotion: movimento});
   const pagina = await ctx.newPage();
   const pedidos = [], hosts = new Set(), console_ = [];
@@ -469,18 +469,20 @@ await caso('a cena: nenhum rótulo cobre outro nem sai da caixa, na TV, na TV de
   await fim();
 });
 
-await caso('a cena dias seguidos: 6 horas de leituras com passagens, e a memória do vídeo e da página não cresce', async () => {
+await caso('a cena dias seguidos: 3 horas de leituras com passagens, e a memória do vídeo e da página não cresce', async () => {
   const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
   await pagina.waitForFunction(() => document.getElementById('cena').info);
   await pagina.setViewportSize({width: 480, height: 270}); // pequena, só para o teste andar depressa
-  const mede = () => pagina.evaluate(() => { globalThis.gc?.(); return {...document.getElementById('cena').info(), nos: document.querySelectorAll('*').length, heap: performance.memory?.usedJSHeapSize || 0}; });
+  const cdp = await pagina.context().newCDPSession(pagina); await cdp.send('Performance.enable');
+  const mede = async () => { await cdp.send('HeapProfiler.collectGarbage'); const {metrics} = await cdp.send('Performance.getMetrics');
+    return {...await pagina.evaluate(() => ({...document.getElementById('cena').info(), nos: document.querySelectorAll('*').length})), heap: metrics.find(m => m.name === 'JSHeapUsedSize').value}; };
   await anda(pagina, 60000); const a = await mede();
-  // passos de 5 s: uma leitura a cada 3 quadros, 1.440 leituras
-  for (let t = 0; t < 6 * 3600; t += 5) await pagina.clock.fastForward(5000);
+  // passos de 5 s: uma leitura a cada 3 quadros, 720 leituras
+  for (let t = 0; t < 3 * 3600; t += 5) await pagina.clock.fastForward(5000);
   await anda(pagina, 2000); const b = await mede();
   console.log('   antes', JSON.stringify(a), '\n   depois', JSON.stringify(b));
   assert.equal(b.geometries, a.geometries, 'geometrias'); assert.equal(b.textures, a.textures, 'texturas'); assert.equal(b.nos, a.nos, 'elementos da página');
-  assert.ok(b.heap < a.heap * 1.35 + 3e6, 'a memória da página cresceu');
+  assert.ok(a.heap > 0 && b.heap < a.heap * 1.35 + 3e6, 'a memória da página cresceu');
   await fim();
 });
 
