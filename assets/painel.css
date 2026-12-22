@@ -162,6 +162,59 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .reduzido *{transition:none!important}
 @media (prefers-reduced-motion:reduce){.quadro{animation:none}.mudou{animation:none}}
 
+
+/* ======== DIREÇÃO B: O BOLETIM ========
+   A IDEIA: de dia, papel claro; um campo de cor de alto a baixo, à esquerda, que só tem uma notícia: quantos esperam o Jean.
+   Vermelho quando alguém espera, verde-escuro quando nada espera: dá para saber pela cor, sem ler. O resto é uma página de
+   boletim: as 3 frases como manchete, a linha de hoje, a maquete da empresa e as tabelas. À noite, o papel escurece. */
+:root{
+  --fundo:#e4e9e6;--fundo-2:#eef2ef;--painel-solido:#f7f9f7;--linha:rgba(18,38,36,.2);
+  --texto:#122221;--texto-2:#4d605e;--neutro:#c3cdc9;--neutro-2:#7f918d;
+  --diretora:#2f72bd;--supervisora:#c25f1c;--pesquisadora:#0c8c77;--maria:#b07f00;--revisora:#c14a85;--analista:#2f8f3d;
+  --alerta:#cf3a26;--bom:#1c7a35;--atencao:#b84f12;--verba:#39504d;--campo:#cf3a26;
+  --cena-tema:claro;--cena-elevacao:.86;--cena-chao:#d3dbd7;--cena-mesa:#f4f6f3;--cena-base:#c3ceca;--cena-metal:#8c9a99;--cena-neutro:#8b9b99;
+}
+.tv{background:var(--fundo);--t0:calc(376 * var(--px))}
+.tv.nada{--campo:#1f433d}
+.quadro{grid-template-columns:calc(404 * var(--px)) calc(836 * var(--px)) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:calc(5.5 * var(--u));row-gap:calc(3 * var(--u));padding:calc(5 * var(--u)) calc(6 * var(--u)) calc(5 * var(--u)) 0;
+  grid-template-areas:"espera faixa faixa" "espera dia dia" "espera cena negocios" "espera frentes contas"}
+.palco,.livro{display:contents}
+.kpi.espera{grid-area:espera;position:relative;margin:calc(-5 * var(--u)) 0;flex-direction:column;gap:calc(4 * var(--u));padding:calc(7 * var(--u)) calc(4 * var(--u)) 0 calc(5 * var(--u));background:var(--campo);color:#fff;transition:background .6s}
+.kpi.espera b,.nada .kpi.espera b{color:#fff}
+.kpi.espera div{width:100%}
+.kpi.espera strong{font-size:calc(50 * var(--px))}
+.kpi.espera div>span,.nada .kpi.espera div>span{color:#fff;font-size:calc(30 * var(--px))}
+.faixa{grid-area:faixa}
+.agora li{font-size:calc(34 * var(--px))}
+.agora{grid-auto-rows:calc(43 * var(--px));margin-top:var(--u)}
+.agora li:first-child{font-weight:600}
+.dia{position:static;grid-area:dia;grid-template-columns:repeat(5,auto);justify-content:space-between;column-gap:calc(3 * var(--u));border-top:calc(2 * var(--px)) solid var(--texto);border-bottom:1px solid var(--linha);padding:calc(1 * var(--u)) 0}
+.dia .kpi,.dia .kpi.principal{border:0;height:calc(10.5 * var(--u));align-items:center}
+.dia .kpi b{font-size:calc(60 * var(--px))}
+.dia .kpi.principal{grid-column:auto}
+.dia .kpi.principal b{font-size:calc(104 * var(--px))}
+.dia .kpi.principal div{align-self:center;height:calc(9 * var(--u))}
+.dia .kpi.principal .d{font-size:var(--t4)}
+.dia .kpi.principal span:last-child{font-size:var(--t5)}
+.dia .kpi.hora{position:absolute;z-index:3;right:auto;top:auto;left:calc(5 * var(--u));bottom:calc(5 * var(--u));align-items:flex-start;height:auto}
+.dia .kpi.hora b,.dia .kpi.hora>span,.semrede .kpi.hora>span{color:#fff}
+.cena{grid-area:cena;margin:0;--foco-e:4;--foco-d:4;--foco-t:44;--foco-b:24}
+.cena .cab{left:0;right:0;top:0;flex-direction:row;align-items:baseline}
+.rot{text-shadow:0 0 calc(.75 * var(--u)) var(--fundo-2),0 0 calc(.75 * var(--u)) var(--fundo-2),0 0 calc(.25 * var(--u)) var(--fundo-2)}
+.rot b{font-size:calc(25 * var(--px))}.rot span,.rot.fora b{font-size:calc(22 * var(--px))}
+.negocios{grid-area:negocios;gap:calc(4 * var(--u))}
+.negocios>.caixa,.contas>.caixa{border-top-color:var(--texto)}
+.b-frentes{grid-area:frentes}.contas{grid-area:contas;gap:calc(4 * var(--u));flex:none;height:calc(35 * var(--u))}
+.fr{grid-template-columns:minmax(0,1fr) calc(17 * var(--u)) calc(17 * var(--u)) calc(13 * var(--u));gap:0 calc(2 * var(--u))}
+.fr>b,.fr .res{font-size:calc(26 * var(--px))}
+.frentes.muitas .fr>b,.frentes.muitas .fr .res{font-size:calc(23 * var(--px))}
+@keyframes mudou{0%,35%{color:var(--alerta)}}
+.marca i{width:calc(1.25 * var(--u));height:calc(1.25 * var(--u))}.marca span{gap:calc(.75 * var(--u))}
+.noite{--cena-chao:#24322f;--cena-mesa:#1a2523;--cena-base:#31413e;--texto:#c9d0cb;--texto-2:#8b9b97;--fundo:#0d1514;--fundo-2:#121c1b;--linha:rgba(214,232,230,.17);--neutro:#2a3937;--campo:#8e2a1c;--verba:#b9c4bf}
+.noite.nada{--campo:#12302b}
+.dia .kpi .spark,.dia .kpi .barra{width:calc(14 * var(--u))}
+.b-verba h2,.b-horas h2{gap:var(--u)}
+.marca{font-size:calc(22 * var(--px))}
 /* a entrada da TV (seção 4 do fluxo): o endereço uma vez, o código do WhatsApp e o "desligado"; por cima do quadro */
 .entrada{position:absolute;inset:0;display:none;place-items:center;background:var(--fundo);z-index:5}
 .tela-endereco .entrada,.tela-pedir .entrada,.tela-codigo .entrada,.tela-desligado .entrada,.tela-problema .entrada{display:grid}
