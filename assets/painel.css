@@ -13,7 +13,7 @@
 :root{
   --fundo:#10181b;--fundo-2:#1a2529;--painel-solido:#1a2529;--linha:rgba(214,232,230,.17);
   --texto:#f2f4f0;--texto-2:#a9b8b7;--neutro:#33444a;--neutro-2:#6d8389;
-  /* as cores dos papéis: a mesma família de antes, conferidas entre si para daltonismo */
+  /* as cores dos papéis: as famílias de antes, um tom mais claras para o fundo novo; o nome vem sempre escrito ao lado */
   --diretora:#5b9ce2;--supervisora:#e08a50;--pesquisadora:#27bfa4;--maria:#d3a636;--revisora:#e07fb0;--analista:#62bf6c;
   --alerta:#ff6b57;--bom:#86d991;--atencao:#ffa06b;--verba:#d9dfd9;
   --letra:"Barlow SC","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--mono:var(--letra);
@@ -75,8 +75,8 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .rot span{display:block;font-size:var(--t5);margin-top:calc(.5 * var(--u))}
 .rot.fora b{font-size:var(--t5);font-weight:500;color:var(--texto-2)}
 .semdesenho{display:none}
-.cena.lista .semdesenho{display:block;position:absolute;left:calc(6 * var(--u));bottom:calc(2 * var(--u));font-size:var(--t5);color:var(--texto-2)}
-.cena.lista .rotulos{inset:calc(38 * var(--u)) calc(5 * var(--u)) calc(7 * var(--u)) calc(6 * var(--u));display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3 * var(--u))}
+.cena.lista .semdesenho{display:block;position:absolute;left:calc(6 * var(--u));bottom:calc(8 * var(--u));font-size:var(--t5);color:var(--texto-2)}
+.cena.lista .rotulos{inset:calc(38 * var(--u)) calc(5 * var(--u)) calc(13 * var(--u)) calc(6 * var(--u));display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3 * var(--u))}
 .cena.lista .rot{position:static;text-align:left;border-top:1px solid var(--linha);padding-top:calc(2 * var(--u))}
 /* as 3 frases: a legenda da cena, cada uma numa linha */
 .faixa{margin-right:calc(-5 * var(--u))}
@@ -134,7 +134,7 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .b-frentes{min-height:calc(27 * var(--u))}
 .frentes{display:grid;grid-auto-rows:minmax(calc(4.25 * var(--u)),1fr);flex:1 1 auto;margin-top:calc(1 * var(--u))}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) calc(25 * var(--u)) calc(20 * var(--u)) calc(16 * var(--u));gap:0 calc(3 * var(--u));align-items:center;border-top:1px solid var(--linha);white-space:nowrap}
-.fr>b{font-size:var(--t4);font-weight:600;line-height:1.1;overflow:hidden}
+.fr>b{font-size:var(--t4);font-weight:600;line-height:1.3;overflow:hidden}
 .fr .meio{display:grid;grid-template-columns:1fr auto;align-items:center;gap:calc(1.5 * var(--u))}
 .trilho{position:relative;height:var(--u);background:var(--neutro);overflow:hidden}
 .trilho i{position:absolute;inset:0 auto 0 0;background:var(--texto)}
@@ -173,7 +173,7 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .entrada p.aviso:empty{display:none}
 .entrada code{font:600 var(--t4)/1 var(--mono);color:var(--texto)}
 .entrada form{margin:0}
-.entrada button{font:600 var(--t4)/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(3 * var(--u)) calc(6 * var(--u));border-radius:var(--u);background:var(--texto);color:var(--fundo);border:0;cursor:pointer;min-height:44px}
+.entrada button{font:600 var(--t4)/1.2 var(--letra);padding:calc(3 * var(--u)) calc(6 * var(--u));border-radius:var(--u);background:var(--texto);color:var(--fundo);border:0;cursor:pointer;min-height:44px}
 .entrada button.leve{background:transparent;color:var(--texto-2);border:1px solid var(--linha);padding:calc(1.5 * var(--u)) calc(3 * var(--u));font-size:var(--t5);margin-top:calc(3 * var(--u))}
 .entrada button:focus-visible,.entrada input:focus-visible{outline:3px solid var(--texto);outline-offset:4px}
 .entrada button:disabled{opacity:.5;cursor:default}

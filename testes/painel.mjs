@@ -472,6 +472,7 @@ await caso('a cena: nenhum rótulo cobre outro nem sai da caixa, na TV, na TV de
 await caso('a cena dias seguidos: 6 horas de leituras com passagens, e a memória do vídeo e da página não cresce', async () => {
   const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
   await pagina.waitForFunction(() => document.getElementById('cena').info);
+  await pagina.setViewportSize({width: 480, height: 270}); // pequena, só para o teste andar depressa
   const mede = () => pagina.evaluate(() => { globalThis.gc?.(); return {...document.getElementById('cena').info(), nos: document.querySelectorAll('*').length, heap: performance.memory?.usedJSHeapSize || 0}; });
   await anda(pagina, 60000); const a = await mede();
   // passos de 5 s: uma leitura a cada 3 quadros, 1.440 leituras
