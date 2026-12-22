@@ -154,7 +154,7 @@ const entrar = async () => {
 $('codigo').addEventListener('input', () => { const c = $('codigo'); const v = c.value.replace(/\D/g, '').slice(0, 6); if (v !== c.value) c.value = v; casas(); if (v.length === 6) entrar(); });
 $('f-codigo').addEventListener('submit', e => { e.preventDefault(); entrar(); });
 
-// ---------- os números (só o que a porta mandou; o que falta vira "—", nunca um número inventado) ----------
+// ---------- os números (só o que a porta mandou; o que falta é dito em palavras pequenas, nunca um número inventado) ----------
 const NUM = v => typeof v === 'number' && Number.isFinite(v);
 const int = v => NUM(v) ? Math.round(v) : null;
 const soma = (lista, campo) => { if (!Array.isArray(lista) || !lista.length) return null; let s = 0; for (const x of lista) { if (!NUM(x?.[campo])) return null; s += x[campo]; } return s; };
@@ -178,8 +178,9 @@ const NOMES = {diretora: 'Diretora', supervisora: 'Supervisora', pesquisadora: '
   jean: 'Jean', internet: 'Internet', contatos: 'Contatos', n8n: 'n8n'};
 
 // O número do alto conta até o valor novo em 300 ms; sem movimento, troca na hora (revisão do protótipo 5).
+const SEM = 'sem informação';
 const contar = (el, novo) => {
-  if (!NUM(novo)) { el.textContent = '—'; el.classList.add('falta'); delete el.dataset.v; return; }
+  if (!NUM(novo)) { el.textContent = SEM; el.classList.add('falta'); delete el.dataset.v; return; }
   el.classList.remove('falta');
   const velho = +el.dataset.v; el.dataset.v = novo;
   if (isNaN(velho) || velho === novo || semMovimento()) { el.textContent = novo; return; }
@@ -187,7 +188,7 @@ const contar = (el, novo) => {
   const t0 = performance.now(), passo = agora => { const t = Math.min(1, (agora - t0) / 300), e = 1 - (1 - t) ** 3; el.textContent = Math.round(velho + (novo - velho) * e); if (t < 1) requestAnimationFrame(passo); };
   requestAnimationFrame(passo);
 };
-const texto = (el, v) => { el.textContent = v == null ? '—' : v; el.classList.toggle('falta', v == null); };
+const texto = (el, v) => { el.textContent = v == null ? SEM : v; el.classList.toggle('falta', v == null); };
 
 // A hora: a do banco (o "em") e há quantos segundos chegou; sem rede, fica a última, com a hora dela.
 const semRede = sim => { tv.classList.toggle('semrede', sim); relogio(); };
@@ -211,12 +212,14 @@ const desenhar = n => {
   const tem = partes.every(([k]) => NUM(esp[k]));
   const total = tem ? partes.reduce((s, [k]) => s + esp[k], 0) : null;
   tv.classList.toggle('nada', total === 0 || total == null); // o vermelho só quando algo espera de verdade
-  $('espera-t').textContent = total === 0 ? 'nada espera você' : 'esperam você';
+  $('espera-t').textContent = total == null ? 'sem informação' : total === 0 ? 'nada espera você' : 'esperam você';
+  tv.classList.toggle('sem-espera', total == null); // sem o número, o título diz o que falta
   // a linha de baixo é medida com o número mais largo da contagem (o de antes ou o novo) já no lugar
-  const velho = +$('espera').dataset.v; $('espera').textContent = NUM(total) ? String(isNaN(velho) ? total : Math.max(velho, total)) : '—';
+  const velho = +$('espera').dataset.v; $('espera').textContent = NUM(total) ? String(isNaN(velho) ? total : Math.max(velho, total)) : '';
   // a linha de baixo diz o que espera, até onde cabe na largura do bloco; o que não cabe vira "e mais N"
   const com = tem ? partes.filter(([k]) => esp[k] > 0) : [], sub = $('espera-s');
   if (total === 0) sub.textContent = 'nenhum lote nem conversa';
+  else if (total == null) sub.textContent = 'do que espera você';
   else for (let k = com.length; k >= 0; k--) {
     const resto = com.slice(k).reduce((s, [c]) => s + esp[c], 0);
     sub.textContent = com.slice(0, k).map(([c, um, v]) => plural(esp[c], um, v)).join(', ') + (resto ? (k ? ' e mais ' : 'mais ') + resto : '');
@@ -229,6 +232,8 @@ const desenhar = n => {
   contar($('k-abordados'), abord); $('k-abordados-d').textContent = diferenca(abord, ontem);
   contar($('k-leads'), leads); $('k-leads-d').textContent = diferenca(leads, antes);
   contar($('k-reunioes'), soma(marcas, 'reunioes_proximos_7_dias'));
+  // as reuniões aparecem uma vez só: o total e, em cima do rótulo, as de cada negócio
+  $('k-reunioes-d').textContent = Object.entries(MARCAS).map(([cod, m]) => [m.nome, marcas.find(x => x?.marca === cod)?.reunioes_proximos_7_dias]).filter(([, v]) => NUM(v)).map(([nome, v]) => nome + ' ' + int(v)).join(' · ');
   const hoje = int(verba.gasto_hoje), teto = int(verba.teto_dia);
   texto($('k-teto'), hoje == null ? null : 'R$ ' + hoje);
   $('k-teto-s').textContent = teto == null ? 'teto de hoje' : `de R$ ${teto} hoje`;
@@ -237,7 +242,8 @@ const desenhar = n => {
   // A cerca, na nota da cena.
   const at = int(emp.frentes_ativas), fr = int(emp.frentes_freadas);
   $('cerca').textContent = emp.cerca === 'ligada' ? 'ligada' + (at != null ? ' · ' + plural(at, 'ativa', 'ativas') : '') + (fr ? ', ' + plural(fr, 'freada', 'freadas') : '')
-    : emp.cerca === 'pausada' ? 'pausada' : emp.cerca === 'sem_cerca' ? 'sem cerca' : '—';
+    : emp.cerca === 'pausada' ? 'pausada' : emp.cerca === 'sem_cerca' ? 'sem cerca' : SEM;
+  tv.classList.toggle('cerca-sem', !['ligada', 'pausada', 'sem_cerca'].includes(emp.cerca)); // o ponto verde só com a cerca ligada de verdade
   const pausada = n.andamento?.parar_tudo === true || emp.cerca === 'pausada' || emp.cerca === 'sem_cerca';
   tv.classList.toggle('cerca-desligada', pausada);
   // À noite (das 22h às 6h, pela hora da leitura), a mesma tela com menos luz.
@@ -249,7 +255,7 @@ const desenhar = n => {
   $('mes').textContent = mes || '';
   const gm = int(verba.gasto_mes), vm = int(verba.verba_mes);
   $('verba-n').classList.toggle('falta', gm == null);
-  $('verba-n').innerHTML = gm == null ? '—' : `<small>R$</small> ${gm}`;
+  $('verba-n').innerHTML = gm == null ? '' : `<small>R$</small> ${gm}`;
   $('verba-s').textContent = gm == null ? SEM_NUMERO : vm == null ? '' : `de R$ ${vm} gastos`;
   cena.atualizar(emp);
   relogio();
@@ -257,19 +263,18 @@ const desenhar = n => {
 };
 
 // Os dois negócios, sempre na mesma ordem e com o mesmo desenho; o negócio que não veio fica com traços.
-const SEM_NUMERO = 'sem número nesta leitura';
+const SEM_NUMERO = 'sem informação nesta leitura';
 const negocios = marcas => {
   const el = $('negocios');
   el.innerHTML = Object.entries(MARCAS).map(([cod, m], k) => {
     const g = marcas.find(x => x?.marca === cod) || {};
     const f = g.funil_30_dias || {};
-    const v = x => NUM(x) ? int(x) : '—';
+    const v = x => NUM(x) ? int(x) : SEM;
     if (![g.reunioes_proximos_7_dias, g.quarto, g.abordados_hoje, f.abordados, f.responderam, f.leads, f.resultados].some(NUM)) // o negócio inteiro não veio
-      return `<div class="caixa sem"><h2>${esc(m.nome)}</h2><p class="vazio">— ${SEM_NUMERO}</p></div>`;
+      return `<div class="caixa sem"><h2>${esc(m.nome)}</h2><p class="vazio">${SEM_NUMERO}</p></div>`;
     const linhas = [[m.abordados, f.abordados], ['responderam', f.responderam], ['leads', f.leads, diferenca(g.leads_30_dias, g.leads_30_anteriores)], [m.resultado, f.resultados]];
-    return `<div class="caixa"><h2>${esc(m.nome)} <small>hoje, 7 e 30 dias</small></h2>
-     <div class="nums"><div><b class="${NUM(g.reunioes_proximos_7_dias) ? '' : 'falta'}">${v(g.reunioes_proximos_7_dias)}</b><span>reuniões, 7 dias</span></div>
-      <div><b class="${NUM(g.quarto) ? '' : 'falta'}">${v(g.quarto)}</b><span>${esc(m.quarto)}</span></div></div>
+    return `<div class="caixa"><h2>${esc(m.nome)} <small>hoje e 30 dias</small></h2>
+     <div class="nums"><div><b class="${NUM(g.quarto) ? '' : 'falta'}">${v(g.quarto)}</b><span>${esc(m.quarto)}</span></div></div>
      <div class="fig" id="g-dias-${k}"></div>
      <div class="funil">${linhas.map(([t, x, d]) => `<div><span>${esc(t)}</span><i></i><b class="${NUM(x) ? '' : 'falta'}">${v(x)}</b><small class="sobe">${esc(d || '')}</small></div>`).join('')}</div>
     </div>`;
@@ -321,7 +326,7 @@ const horaCurta = v => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) ? `<time
 const conta = (n, um, varios) => NUM(n) ? plural(int(n), um, varios) : null;
 const agora = (a, esp, emp) => {
   const el = $('agora');
-  if (!a || typeof a !== 'object') { el.innerHTML = `<li class="falta">— ${SEM_NUMERO}</li>`; return; }
+  if (!a || typeof a !== 'object') { el.innerHTML = `<li class="falta">${SEM_NUMERO}</li>`; return; }
   // No máximo 3 linhas, na faixa própria: 1) a cerca, com o que pede atenção; 2) o plano, com as sondagens; 3) o trabalho
   // do dia, com um plano valendo, ou o que vem depois, sem ele.
   const em = numeros.em, q = v => quando(v, em), as = v => q(v) ? ' às ' + q(v) : '', linhas = [];
@@ -335,7 +340,7 @@ const agora = (a, esp, emp) => {
     : a.cerca === 'ligada' ? 'Cerca ligada' + as(a.cerca_desde) + (NUM(emp.frentes_ativas) ? ' · ' + conta(emp.frentes_ativas, 'ativa', 'ativas') : '') : null;
   li([a.parar_tudo === true ? 'Parar tudo ligado: nada sai até você retomar' : null, cerca, ...atencao],
     a.parar_tudo === true || atencao.some(Boolean) ? 'atencao' : '');
-  if (a.cerca !== 'ligada') { el.innerHTML = linhas.join('') || '<li class="falta">—</li>'; caber(el); return; }
+  if (a.cerca !== 'ligada') { el.innerHTML = linhas.join('') || `<li class="falta">${SEM_NUMERO}</li>`; caber(el); return; }
   // Linha 2: o plano da Diretora, as sondagens e, sem plano valendo, o que vem depois.
   const p = a.plano && typeof a.plano === 'object' ? a.plano : null, nP = p && NUM(p.numero) ? int(p.numero) : null;
   const N = nP == null ? 'Plano' : `Plano ${nP}`;
@@ -387,21 +392,22 @@ const vazio = (W, H, fs, t) => `<svg viewBox="0 0 ${W} ${H}"><text x="0" y="${fs
 [0, 1].forEach(k => fig('g-dias-' + k, (W, H, fs) => {
   const cod = Object.keys(MARCAS)[k], g = (Array.isArray(numeros.marcas) ? numeros.marcas : []).find(x => x?.marca === cod) || {};
   const dias = Array.isArray(g.abordados_30_dias) && g.abordados_30_dias.length === 30 && g.abordados_30_dias.every(NUM) ? g.abordados_30_dias : null;
-  if (!dias) return vazio(W, H, fs, '— ' + SEM_NUMERO);
-  const hoje = NUM(g.abordados_hoje) ? int(g.abordados_hoje) : '—', d = diferenca(g.abordados_hoje, g.abordados_ontem);
+  if (!dias) return vazio(W, H, fs, SEM_NUMERO);
+  const hoje = NUM(g.abordados_hoje) ? int(g.abordados_hoje) : '', d = diferenca(g.abordados_hoje, g.abordados_ontem);
   const f4 = fs * 40 / 22, b = fs * 1.5, w = (W - fs * Math.max(5.2, String(hoje).length * .95 + d.length * .55 + 1)) / 30, topo = Math.max(5, Math.ceil(Math.max(...dias) / 5) * 5);
   const y = v => (H - b) * (1 - v / topo);
   return `<svg viewBox="0 0 ${W} ${H}">
    ${dias.map((v, i) => `<rect x="${i * w + 1.5}" y="${y(v)}" width="${Math.max(1, w - 3)}" height="${Math.max(1, H - b - y(v))}" rx="1.5" fill="${i === 29 ? css('--texto') : css('--neutro-2')}"/>`).join('')}
    <text x="${W}" y="${H - b - fs * 1.3}" text-anchor="end" fill="${css('--texto')}" font-size="${f4}" font-weight="600">${hoje}<tspan font-size="${fs}" fill="${css('--texto-2')}" dx="${fs * .4}">${esc(d)}</tspan></text>
-   <text x="${W}" y="${H - b - fs * .1}" text-anchor="end" fill="${css('--texto-2')}" font-size="${fs}">hoje</text>
+   <text x="${W}" y="${H - b - fs * .1}" text-anchor="end" fill="${css('--texto-2')}" font-size="${fs}">${hoje === '' ? SEM : 'hoje'}</text>
    <text x="0" y="${H - fs * .3}" fill="${css('--texto-2')}" font-size="${fs}">${esc(MARCAS[cod].abordados)} por dia</text>
    <line x1="0" x2="${30 * w}" y1="${H - b}" y2="${H - b}" stroke="${css('--neutro')}"/></svg>`;
 }));
 fig('g-horas', (W, H, fs) => {
   const papeis = numeros.empresa?.papeis || {};
   const ok = PAPEIS.every(p => Array.isArray(papeis[p]?.por_hora) && papeis[p].por_hora.length === 24 && papeis[p].por_hora.every(NUM));
-  if (!ok || horaAgora == null) return vazio(W, H, fs, '— ' + SEM_NUMERO);
+  $('g-horas').parentElement.classList.toggle('sem', !ok || horaAgora == null); // sem as colunas, a legenda também sai
+  if (!ok || horaAgora == null) return vazio(W, H, fs, SEM_NUMERO);
   // das 8h (ou da primeira hora com passo, se antes) até a hora de agora
   let ini = 8; for (let h = 0; h < 8; h++) if (PAPEIS.some(p => papeis[p].por_hora[h] > 0)) { ini = h; break; }
   const fim = Math.max(ini, horaAgora), HORAS = Array.from({length: fim - ini + 1}, (_, i) => ini + i);
@@ -422,20 +428,19 @@ fig('g-horas', (W, H, fs) => {
 });
 fig('g-verba', (W, H, fs) => {
   const v = numeros.verba || {}, dias = Array.isArray(v.por_dia) && v.por_dia.length && v.por_dia.every(NUM) ? v.por_dia : null, VERBA = int(v.verba_mes);
-  if (!dias || !VERBA || typeof numeros.em !== 'string') return int(v.gasto_mes) == null ? '' : vazio(W, H, fs, '— ' + SEM_NUMERO);
+  if (!dias || !VERBA || typeof numeros.em !== 'string') return int(v.gasto_mes) == null ? '' : vazio(W, H, fs, SEM_NUMERO);
   const ano = +numeros.em.slice(0, 4), mes = +numeros.em.slice(5, 7), DIAS_MES = new Date(ano, mes, 0).getDate();
   let acum = 0; const GASTO = dias.map(d => (acum += d));
   // o gasto do mês (o número do bloco) manda no fim da linha: o de cada dia vem em reais inteiros
   const gasto = NUM(v.gasto_mes) ? Math.max(v.gasto_mes, GASTO[GASTO.length - 1]) : GASTO[GASTO.length - 1];
   GASTO[GASTO.length - 1] = gasto;
   const proj = gasto / GASTO.length * DIAS_MES, alto = Math.max(VERBA, gasto, proj);
-  const b = fs * 1.4, t = fs * 1.5, x = d => W * (d / DIAS_MES), y = val => t + (H - b - t) * (1 - val / alto);
-  const pts = GASTO.map((val, i) => `${x(i + 1)},${y(val)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}">
-   <line x1="0" x2="${W}" y1="${y(VERBA)}" y2="${y(VERBA)}" stroke="${css('--texto-2')}" stroke-width="${fs / 20}" stroke-dasharray="${fs / 4} ${fs / 4}"/>
-   <line x1="${x(GASTO.length)}" y1="${y(gasto)}" x2="${x(DIAS_MES)}" y2="${y(proj)}" stroke="${css('--verba')}" stroke-width="${fs / 10}" stroke-dasharray="${fs / 7} ${fs / 4}"/>
-   <polygon points="${x(0)},${y(0)} ${pts} ${x(GASTO.length)},${y(0)}" fill="${css('--verba')}" opacity=".35"/>
-   <polyline points="${x(0)},${y(0)} ${pts}" fill="none" stroke="${css('--verba')}" stroke-width="${fs / 9}"/>
+  const b = fs * 1.4, t = fs * 1.5, y = val => t + (H - b - t) * (1 - val / alto);
+  // uma coluna por dia do mês: o gasto somado até cada dia, cheio; do dia de hoje em diante, o ritmo, mais apagado
+  const w = W / DIAS_MES, coluna = (d, val, op) => `<rect x="${(d - .85) * w}" y="${y(val)}" width="${w * .7}" height="${Math.max(fs / 9, y(0) - y(val))}" fill="${css('--verba')}" opacity="${op}"/>`;
+  const colunas = Array.from({length: DIAS_MES}, (_, i) => i < GASTO.length ? coluna(i + 1, GASTO[i], 1) : coluna(i + 1, gasto / GASTO.length * (i + 1), .3)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}">${colunas}
+   <line x1="0" x2="${W}" y1="${y(VERBA)}" y2="${y(VERBA)}" stroke="${css('--texto-2')}" stroke-width="${fs / 12}" stroke-dasharray="${fs / 4} ${fs / 4}"/>
    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="${css('--neutro')}"/>
    <text x="0" y="${y(VERBA) - fs * .45}" fill="${css('--texto-2')}" stroke="${css('--fundo')}" stroke-width="${fs * .4}" paint-order="stroke" font-size="${fs}">a verba, R$ ${VERBA}</text>
    <text x="0" y="${H - fs * .3}" fill="${css('--texto-2')}" font-size="${fs}">1º</text><text x="${W}" y="${H - fs * .3}" text-anchor="end" fill="${css('--texto')}" font-size="${fs}">no ritmo, R$ ${Math.round(proj)} no dia ${DIAS_MES}</text></svg>`;
@@ -461,8 +466,8 @@ const cena = (() => {
   const caixa = $('cena'), rotulos = $('rotulos'); let viva = null, ultima = null, lista = false;
   const emLista = () => { if (!lista || !ultima) return; const papeis = ultima.papeis || {};
     rotulos.innerHTML = PAPEIS.map(id => { const p = papeis[id] || {}, faz = daLista(FAZ, p.agora);
-      return `<div class="rot"><b>${esc(NOMES[id])} <em>${NUM(p.passos) ? int(p.passos) : '—'}</em></b><span>${esc(faz || 'esperando')}</span></div>`; }).join(''); };
-  import('./cena.js').then(m => { viva = m.criarCena({caixa, tela: $('tela'), rotulos, tv, css, esc, NOMES, FAZ, PAPEIS, daLista, NUM, int, semMovimento}); if (ultima) viva.atualizar(ultima); })
+      return `<div class="rot"><b>${esc(NOMES[id])} <em>${NUM(p.passos) ? int(p.passos) : ''}</em></b><span>${esc(faz || (p.agora === 'esperando' ? 'esperando' : SEM))}</span></div>`; }).join(''); };
+  import('./cena.js').then(m => { viva = m.criarCena({caixa, tela: $('tela'), rotulos, tv, css, esc, NOMES, FAZ, PAPEIS, daLista, NUM, int, SEM, semMovimento}); if (ultima) viva.atualizar(ultima); })
     .catch(() => { lista = true; rotulos.textContent = ''; caixa.classList.add('lista'); emLista(); });
   return {atualizar: emp => { ultima = emp; if (viva) viva.atualizar(emp); else emLista(); }};
 })();

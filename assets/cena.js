@@ -7,15 +7,15 @@
 import * as THREE from './vendor/three.module.min.js';
 
 const NOS = [ // x para a direita, z para a frente
-  {id: 'diretora', p: [-10.6, .4]}, {id: 'supervisora', p: [-5.8, -5.6]}, {id: 'pesquisadora', p: [5.8, -5.6]},
-  {id: 'maria', p: [10.7, .4], rot: .7}, {id: 'revisora', p: [4.3, 6]}, {id: 'analista', p: [-4.3, 6]},
-  {id: 'jean', p: [-17.8, 3.4], fora: true}, {id: 'internet', p: [15.6, -7.8], fora: true, rot: 1},
-  {id: 'contatos', p: [17.9, 3.4], fora: true}, {id: 'n8n', p: [0, -.2], fora: true, mesa: true}
+  {id: 'diretora', p: [-11, .6]}, {id: 'supervisora', p: [-6.1, -5.6]}, {id: 'pesquisadora', p: [6.5, -5.6]},
+  {id: 'maria', p: [11.5, .8], rot: .6}, {id: 'revisora', p: [4.3, 6]}, {id: 'analista', p: [-4.3, 6]},
+  {id: 'jean', p: [-17.8, 3.4], fora: true}, {id: 'internet', p: [16.2, -8], fora: true, rot: 1.5},
+  {id: 'contatos', p: [17.9, 3.4], fora: true}, {id: 'n8n', p: [-.2, 0], fora: true, mesa: true}
 ];
 const QUADROS = 30; // por segundo: o movimento é calmo, e a TV fica ligada dias seguidos
 const PIXELS = 1.7e6; // o teto do desenho, para a TV de 4K não pesar
 
-export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEIS, daLista, NUM, int, semMovimento}) => {
+export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEIS, daLista, NUM, int, SEM, semMovimento}) => {
   const render = new THREE.WebGLRenderer({canvas: tela, antialias: true, alpha: true, stencil: true, powerPreference: 'low-power'});
   render.toneMapping = THREE.ACESFilmicToneMapping;
   render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap; render.shadowMap.autoUpdate = false;
@@ -117,7 +117,8 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
     n.onda = new THREE.Mesh(new THREE.RingGeometry(.965, 1, 72), new THREE.MeshBasicMaterial({color: corNo, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false})); n.onda.rotation.x = -Math.PI / 2; n.onda.position.y = .03; n.onda.renderOrder = 4; n.onda.visible = false; n.ondaT = 1; g.add(n.onda);
     const d = document.createElement('div'); d.className = 'rot' + (n.fora ? ' fora' : ''); d.dataset.id = n.id; rotulos.appendChild(d); n.el = d;
   });
-  const refletir = n => { espelhados.get(n.mat)?.color.copy(n.mat.color); n.espelho?.forEach(([a, b]) => { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }); };
+  const refletir = n => { const r = espelhados.get(n.mat); if (r) { r.color.copy(n.mat.color); r.emissiveIntensity = n.mat.emissiveIntensity; } // o reflexo acende e apaga junto
+    n.espelho?.forEach(([a, b]) => { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); }); };
 
   // ---------- as ligações: um tubo por sentido, criado na primeira passagem entre os dois; a passagem anda dentro dele ----------
   const curvas = {}, fluxo = {}, CABECAS = 3;
@@ -173,14 +174,15 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
       n.hoje = NUM(p.passos) ? int(p.passos) : null;
       const tipo = typeof p.agora === 'string' && (daLista(FAZ, p.agora) || p.agora === 'esperando') ? p.agora : null;
       if (tipo && tipo !== 'esperando') { n.faz = daLista(FAZ, tipo); n.fazAte = Infinity; n.parado = tipo === 'parado_no_teto'; }
-      else if (n.fazAte === Infinity) { n.fazAte = agora + 5000; n.parado = false; } }); // o que fazia fica 5 s depois de parar (DEC-295)
+      else { if (n.fazAte === Infinity) { n.fazAte = agora + 5000; n.parado = false; } }
+      n.sem = n.hoje == null && !tipo; }); // o que fazia fica 5 s depois de parar (DEC-295)
     (Array.isArray(emp.ligacoes_hoje) ? emp.ligacoes_hoje : []).forEach(l => { if (NOS_OK.has(l?.de) && NOS_OK.has(l?.para) && NUM(l.quantas) && l.quantas > 0) { const k = l.de + '>' + l.para; fluxo[k] = l.quantas; engrossar(k); } });
     receber(emp.passagens);
   };
 
   // ---------- os rótulos: embaixo do nó, sempre no mesmo lugar (quem olha de longe sabe onde cada papel está) ----------
   const textoRot = n => n.fora ? `<b>${esc(n.nome)}</b>`
-    : `<b>${esc(n.nome)} <em>${n.hoje == null ? '—' : n.hoje}</em></b>` + (n.faz && n.fazAte > performance.now() && !tv.classList.contains('semrede') ? `<span>${esc(n.faz)}</span>` : '');
+    : `<b>${esc(n.nome)} <em>${n.hoje == null ? '' : n.hoje}</em></b>` + (n.faz && n.fazAte > performance.now() && !tv.classList.contains('semrede') ? `<span>${esc(n.faz)}</span>` : n.sem ? `<span>${SEM}</span>` : '');
   const v = new THREE.Vector3(); let W = 0, H = 0, foco = null;
   const naTela = (x, y, z) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
   const rotulosNoLugar = () => {

@@ -17,7 +17,7 @@ do painel no n8n da Maria Luísa, e ficam só na tela.
   neste navegador. Depois, toque em "Pedir o código" e digite o código de 6 números que chega no WhatsApp. A TV fica
   lembrada e entra sozinha; entrar em outro aparelho encerra o de antes.
 - **A leitura:** de 15 em 15 segundos. Sem rede, ficam os últimos números, com a hora deles. Desligado, a TV diz como
-  ligar e tenta de novo a cada minuto. O número que não veio aparece como "—".
+  ligar e tenta de novo a cada minuto. O número que não veio aparece como "sem informação", em letra pequena.
 - **Segurança:** nenhum arquivo de fora: o three.js e a letra são do próprio repositório; a política de segurança deixa a página
   falar só com os endereços do `sslip.io`; a sessão e a lembrança vão no corpo do pedido, nunca no endereço; a página
   não entra em busca.

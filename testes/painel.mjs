@@ -204,7 +204,7 @@ await caso('com sessão: lê de 15 em 15 segundos, e cada número vai ao lugar c
   assert.equal(await txt(pagina, 'hora'), '15:20');
   assert.equal(await txt(pagina, 'cerca'), 'ligada · 2 ativas, 1 freada');
   const neg = await pagina.locator('#negocios .caixa').allInnerTexts();
-  assert.match(neg[0], /^RXSync/); assert.match(neg[0], /3\s*reuniões, 7 dias/); assert.match(neg[0], /5\s*clínicas acompanhadas/);
+  assert.match(neg[0], /^RXSync/); assert.equal(await txt(pagina, 'k-reunioes-d'), 'RXSync 3 · AVX 2'); assert.equal((await pagina.locator('#quadro').innerText()).match(/reuniões, 7 dias/g).length, 1, 'as reuniões uma vez só'); assert.match(neg[0], /5\s*clínicas acompanhadas/);
   assert.match(neg[0], /abordadas\s*312/); assert.match(neg[0], /responderam\s*74/); assert.match(neg[0], /leads\s*46\s*\+6/); assert.match(neg[0], /reuniões ou clínicas\s*9/);
   assert.match(neg[1], /^AVX/); assert.match(neg[1], /4\s*pedidos de orçamento/); assert.match(neg[1], /reuniões com o Jean\s*5/);
   const fr = await pagina.locator('#frentes .fr').allInnerTexts();
@@ -404,17 +404,21 @@ await caso('muita coisa esperando e números grandes: nada corta', async () => {
   await fim();
 });
 
-await caso('o número que não veio vira "—", nunca um número inventado', async () => {
-  const {pagina, fim} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: FALTANDO}]});
+await caso('o número que não veio é dito em palavras, nem traço nem um número inventado', async () => {
+  const {pagina, fim, fila} = await abrir({guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: FALTANDO}]});
   await pagina.waitForFunction(() => document.getElementById('tv').classList.contains('tela-painel'));
   await anda(pagina, 2000);
-  for (const id of ['espera', 'k-hora', 'k-abordados', 'k-leads', 'k-reunioes', 'k-teto', 'verba-n']) assert.equal(await txt(pagina, id), '—', id);
+  for (const id of ['espera-t', 'k-hora', 'k-abordados', 'k-leads', 'k-reunioes', 'k-teto']) assert.equal(await txt(pagina, id), 'sem informação', id);
+  assert.ok(!/—/.test(await pagina.locator('#quadro').innerText()), 'um traço no lugar do número');
   assert.ok(await classe(pagina, 'nada'), 'o traço ficou no vermelho');
   assert.equal(await txt(pagina, 'hora'), '15:20');
   const neg = await pagina.locator('#negocios .caixa').allInnerTexts();
-  assert.ok(neg.every(t => !/\d/.test(t.replace(/[37] e 30 dias|7 dias/g, ''))), 'número inventado: ' + neg.join(' | '));
+  assert.ok(neg.every(t => !/\d/.test(t.replace(/e 30 dias/g, ''))), 'número inventado: ' + neg.join(' | '));
   const rot = await pagina.locator('.rot:not(.fora)').allInnerTexts();
-  assert.ok(rot.every(t => /—/.test(t)), rot.join(' | '));
+  assert.ok(rot.every(t => /sem informação/.test(t)), rot.join(' | '));
+  // sem a cerca na leitura: nada de ponto verde
+  const x = structuredClone(FALTANDO); delete x.empresa.cerca; fila.splice(0, fila.length, {ok: true, numeros: x}); await anda(pagina, 15500);
+  assert.equal(await txt(pagina, 'cerca'), 'sem informação'); assert.ok(await classe(pagina, 'cerca-sem'));
   await foto(pagina, '8-numeros-que-faltam');
   await nadaCortado(pagina); await semLixo(pagina);
   await fim();
@@ -489,11 +493,13 @@ await caso('a cena dias seguidos: 3 horas de leituras com passagens, e a memóri
 });
 
 await caso('sem WebGL: os papéis ficam em lista, com os passos e o que fazem, e o resto da tela segue igual', async () => {
-  const {pagina, fim} = await abrir({webgl: false, guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
+  const {pagina, fim, fila} = await abrir({webgl: false, guardado: {endereco: ENDERECO, sessao: S1, lembranca: L1}, respostas: [{ok: true, numeros: NUMEROS}]});
   await visivel(pagina, '#semdesenho'); await anda(pagina, 1000);
   assert.match(await pagina.locator('#rotulos').innerText(), /Maria 73\s*lendo uma resposta/);
   assert.equal(await txt(pagina, 'espera'), '4');
   await foto(pagina, '13-sem-webgl'); await nadaCortado(pagina);
+  fila.splice(0, fila.length, {ok: true, numeros: FALTANDO}); await anda(pagina, 15500);
+  assert.ok(!/esperando/.test(await pagina.locator('#rotulos').innerText()), 'diz esperando sem saber');
   await fim();
 });
 

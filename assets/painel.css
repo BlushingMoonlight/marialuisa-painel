@@ -67,7 +67,7 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .cerca::before{content:"";width:calc(1.5 * var(--u));height:calc(1.5 * var(--u));border-radius:50%;background:var(--bom)}
 .cerca-desligada .cerca::before{background:var(--atencao);border-radius:0}
 .cerca-desligada .cena .cab small.cerca{color:var(--atencao);font-size:var(--t4);font-weight:600}
-.semrede .cerca::before{background:var(--texto-2);border-radius:50%}
+.cerca-sem .cerca::before,.semrede .cerca::before{background:var(--texto-2);border-radius:50%}
 .rotulos{position:absolute;inset:0;pointer-events:none;z-index:1}
 .rot{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;line-height:1;text-shadow:0 0 calc(.75 * var(--u)) var(--fundo),0 0 calc(.75 * var(--u)) var(--fundo),0 0 calc(.25 * var(--u)) var(--fundo)}
 .rot b{display:block;font-size:calc(27 * var(--px));font-weight:600}
@@ -154,7 +154,13 @@ body{background:#000;display:grid;place-items:center;overflow:hidden;font:16px/1
 .marca i{flex:none;width:calc(1.5 * var(--u));height:calc(1.5 * var(--u));display:inline-block}
 
 /* os estados */
-.falta{color:var(--texto-2)!important}              /* o número que não veio: um traço, nunca um número inventado */
+.falta{color:var(--texto-2)!important}              /* o número que não veio: em palavras pequenas, nunca um número inventado */
+.kpi b.falta,.dia .kpi b.falta,.nums b.falta,.funil b.falta{font-size:var(--t5);font-weight:500;letter-spacing:0;line-height:1}
+.dia .kpi.principal b.falta{font-size:var(--t4)}
+.dia .kpi:has(b.falta){align-items:center}.dia .kpi:has(b.falta) div{align-self:center;height:auto}.dia .kpi:has(b.falta) .spark{display:none}
+.b-horas.sem .marca{visibility:hidden}.nums b.falta:empty{display:none}
+.sem-espera .kpi.espera{gap:0}.sem-espera .kpi.espera b{display:none}.sem-espera .kpi.espera strong{color:var(--texto-2)}
+.rot em:empty{display:none}
 .semrede .quadro{filter:saturate(.25) brightness(.62)}
 .kpi .barra[hidden]{display:none}
 .noite{--texto:#babfb8;--texto-2:#829190;--fundo:#090e10;--fundo-2:#10171a;--alerta:#e55f4d}
