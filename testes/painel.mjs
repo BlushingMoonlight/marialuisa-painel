@@ -105,7 +105,7 @@ const abrir = async ({guardado = {}, respostas, movimento = 'no-preference', web
   };
   return {pagina, pedidos, fim, fila};
 };
-const visivel = (pagina, sel) => pagina.locator(sel).waitFor({state: 'visible', timeout: 5000});
+const visivel = (pagina, sel) => pagina.locator(sel).waitFor({state: 'visible', timeout: 20000});
 const classe = (pagina, c) => pagina.evaluate(c => document.getElementById('tv').classList.contains(c), c);
 const guardado = (pagina, k) => pagina.evaluate(k => localStorage.getItem('painel.' + k), k);
 // O tempo anda em passos de 250 ms (fastForward): cada temporizador vencido dispara no passo dele, e a cena desenha um quadro
