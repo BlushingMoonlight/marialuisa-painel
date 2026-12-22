@@ -20,21 +20,20 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
   render.toneMapping = THREE.ACESFilmicToneMapping;
   render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap; render.shadowMap.autoUpdate = false;
   const mundo = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 5, 160), cor = n => new THREE.Color(css(n));
-  const CLARO = css('--cena-tema') === 'claro';
 
   // ---------- a luz de estúdio: painéis macios em volta (o reflexo) e uma luz principal (a sombra) ----------
   const estudio = () => {
     const s = new THREE.Scene(), painel = (c, forca, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(forca), side: THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
-    s.background = new THREE.Color(CLARO ? '#a9adab' : '#1b2427');
+    s.background = new THREE.Color('#1b2427');
     painel('#fff4e6', 7, 9, 5, -7, 9, 5); painel('#dfeeff', 4, 3, 9, 11, 4, -3); painel('#ffffff', 5, 12, 1.6, 0, 7, -10); painel('#ffffff', 1.6, 14, 14, 0, -9, 0);
     const g = new THREE.PMREMGenerator(render), alvo = g.fromScene(s, .035); g.dispose();
     s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
     mundo.environment?.dispose(); mundo.environment = alvo.texture;
   };
-  estudio(); mundo.environmentIntensity = CLARO ? .75 : .7;
-  const chave = new THREE.DirectionalLight('#fff3e4', CLARO ? 2.4 : 2.9); chave.position.set(-13, 24, 11); chave.castShadow = true;
+  estudio(); mundo.environmentIntensity = .7;
+  const chave = new THREE.DirectionalLight('#fff3e4', 2.9); chave.position.set(-13, 24, 11); chave.castShadow = true;
   Object.assign(chave.shadow.camera, {left: -23, right: 23, top: 15, bottom: -15, near: 5, far: 55}); chave.shadow.mapSize.set(1536, 1024); chave.shadow.radius = 5; chave.shadow.bias = -.0006; chave.shadow.normalBias = .03; mundo.add(chave);
-  const contra = new THREE.DirectionalLight('#cfe4ff', CLARO ? .5 : 1.3); contra.position.set(12, 9, -18); mundo.add(contra);
+  const contra = new THREE.DirectionalLight('#cfe4ff', 1.3); contra.position.set(12, 9, -18); mundo.add(contra);
 
   // ---------- os materiais ----------
   const metal = new THREE.MeshStandardMaterial({color: cor('--cena-metal'), metalness: .85, roughness: .34});
@@ -92,7 +91,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
   // o tampo: escuro e acetinado, com o reflexo contido das formas (as formas espelhadas embaixo, recortadas pelo tampo)
   const tampoG = new THREE.ShapeGeometry(retang(27.72, 17.72, 6.46), 32);
   const recorte = new THREE.Mesh(tampoG, new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false, transparent: true, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp}));
-  const tampo = new THREE.Mesh(tampoG, new THREE.MeshStandardMaterial({color: cor('--cena-mesa'), roughness: .4, metalness: .15, envMapIntensity: .55, transparent: true, opacity: CLARO ? .82 : .74}));
+  const tampo = new THREE.Mesh(tampoG, new THREE.MeshStandardMaterial({color: cor('--cena-mesa'), roughness: .4, metalness: .15, envMapIntensity: .55, transparent: true, opacity: .74}));
   [recorte, tampo].forEach((o, i) => { o.rotation.x = -Math.PI / 2; o.position.y = MESA + .06 + i * .002; o.renderOrder = i ? 3 : 1; mundo.add(o); }); tampo.receiveShadow = true;
   corpoMesa.material = [new THREE.MeshBasicMaterial({visible: false}), base]; // só a borda: o tampo é o de cima, e o reflexo passa por dentro
 
@@ -149,7 +148,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
   const passar = k => { const cv = ligacao(k); if (!cv) return; const [a] = k.split('>'), agora = performance.now(); porId[a].ate = Math.max(porId[a].ate, agora + 2600); porId[a].pulso = 1;
     if (semMovimento()) { voando.push({k, t: 0, dur: 2.2, parada: true}); return; }
     const vaga = [0, 1, 2].find(i => !voando.some(v => v.k === k && v.vaga === i)), conta = contas.find(c => !c.visible); if (vaga == null || !conta) return;
-    conta.visible = true; conta.material.color.set(porId[a].cor).lerp(new THREE.Color('#fff'), CLARO ? .1 : .55); voando.push({k, t: 0, dur: 1.5 + cv.comp * .07, vaga, conta}); };
+    conta.visible = true; conta.material.color.set(porId[a].cor).lerp(new THREE.Color('#fff'), .55); voando.push({k, t: 0, dur: 1.5 + cv.comp * .07, vaga, conta}); };
   const chegou = k => { const [a, b] = k.split('>'), n = porId[b]; n.ate = Math.max(n.ate, performance.now() + 2600); n.pulso = Math.max(n.pulso, .7); if (!semMovimento()) { n.ondaT = 0; n.onda.material.color.set(porId[a].cor); n.onda.visible = true; } };
 
   // As passagens dos últimos 15 segundos tocam com 15 segundos de atraso, no mesmo ritmo em que aconteceram; a mesma
@@ -200,7 +199,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
     foco = {x: lido('--foco-e'), y: lido('--foco-t')}; foco.w = W - foco.x - lido('--foco-d'); foco.h = H - foco.y - lido('--foco-b');
     render.setPixelRatio(Math.min(2, devicePixelRatio || 1, Math.sqrt(PIXELS / (W * H))) * nitidez); render.setSize(W, H, false);
     cam.aspect = foco.w / foco.h; cam.setViewOffset(foco.w, foco.h, -foco.x, -foco.y, W, H); cam.updateProjectionMatrix(); };
-  const ELEV = parseFloat(css('--cena-elevacao')) || .68; let giro = 0;
+  const ELEV = .68; let giro = 0;
   const camera = () => { // a distância que faz caber a largura e a altura da empresa
     const meia = Math.tan(cam.fov * Math.PI / 360), dist = Math.max(18.4 / (meia * cam.aspect), 6.9 / meia) + 4;
     cam.position.set(Math.sin(giro) * Math.cos(ELEV) * dist, Math.sin(ELEV) * dist, Math.cos(giro) * Math.cos(ELEV) * dist + .9); cam.lookAt(0, .6, .9); cam.updateMatrixWorld(); };
@@ -230,7 +229,7 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
       n.corpo.scale.setScalar(n.raio); n.corpo.position.y = n.y0 + n.raio * (n.mesa ? .1 : 1);
       n.luz += ((aceso && vivo ? 1 : 0) - n.luz) * Math.min(1, dt * 4); n.pulso = Math.max(0, n.pulso - dt * 1.4);
       n.mat.emissiveIntensity = .1 * n.luz + .3 * n.pulso; n.mat.color.copy(n.corNo).multiplyScalar(n.fora ? 1 : .62 + .38 * n.luz); // quem espera fica mais apagado
-      if (n.anel) n.anel.material.color.copy(n.corNo).multiplyScalar(.3 + .7 * n.luz), n.anel.material.emissiveIntensity = (CLARO ? .5 : .95) * n.luz;
+      if (n.anel) n.anel.material.color.copy(n.corNo).multiplyScalar(.3 + .7 * n.luz), n.anel.material.emissiveIntensity = .95 * n.luz;
       if (n.mexe && !parado && aceso && vivo) { n.t += dt; n.mexe(n.t); mexeu = true; }
       if (n.ondaT < 1) { n.ondaT = Math.min(1, n.ondaT + dt / 1.3); const s = 1 - (1 - n.ondaT) ** 3; n.onda.scale.setScalar(1.7 + 1.5 * s); n.onda.material.opacity = .7 * (1 - n.ondaT); n.onda.visible = n.ondaT < 1; }
       refletir(n); });
@@ -241,10 +240,6 @@ export const criarCena = ({caixa, tela, rotulos, tv, css, esc, NOMES, FAZ, PAPEI
     if (agora - textoT > 400) { textoT = agora; NOS.forEach(n => { const t = textoRot(n); if (t !== n.texto) { n.texto = t; n.el.innerHTML = t; n.el.classList.toggle('faz', t.includes('<span>')); n.medir = true; } }); }
     if (agora - rotT > 83) { rotT = agora; rotulosNoLugar(); }
   };
-  // de noite, as cores da cena são as da noite do painel.css (quando ele as muda)
-  const pintar = () => { chao.material.color.copy(cor('--cena-chao')); tampo.material.color.copy(cor('--cena-mesa')); base.color.copy(cor('--cena-base')); metal.color.copy(cor('--cena-metal')); neutro.color.copy(cor('--cena-neutro')); };
-  let eraNoite = false; new MutationObserver(() => { const noite = tv.classList.contains('noite'); if (noite !== eraNoite) { eraNoite = noite; pintar(); } }).observe(tv, {attributes: true, attributeFilter: ['class']});
-  eraNoite = tv.classList.contains('noite');
   requestAnimationFrame(quadro);
   caixa.info = () => ({...render.info.memory, chamadas: render.info.render.calls, triangulos: render.info.render.triangles, nitidez}); // para o teste
   return {atualizar};

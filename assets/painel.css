@@ -18,7 +18,7 @@
   --alerta:#ff6b57;--bom:#86d991;--atencao:#ffa06b;--verba:#d9dfd9;
   --letra:"Barlow SC","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--mono:var(--letra);
   /* a cena (o cena.js lê daqui) */
-  --cena-tema:escuro;--cena-chao:#33464c;--cena-mesa:#223130;--cena-base:#3d5258;--cena-metal:#aebfc0;--cena-neutro:#8fa09f;
+  --cena-chao:#33464c;--cena-mesa:#223130;--cena-base:#3d5258;--cena-metal:#aebfc0;--cena-neutro:#8fa09f;
 }
 .tv{
   --px:calc(100cqw / 1920);          /* 1 px de uma TV de 1920 colunas */
