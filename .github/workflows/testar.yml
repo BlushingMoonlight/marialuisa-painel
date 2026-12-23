@@ -1,0 +1,36 @@
+name: Testar o painel
+
+# Em todo PR que mexe na tela, os casos principais do testes/painel.mjs, no Chromium (DEC-585 do marialuisa-sistema): a entrada, os
+# números no lugar certo, a sessão que vence, a falta de rede, o desligado, o número que não veio e a TV sem WebGL. As medidas de
+# tela, a cena e a memória demoram mais e rodam no computador: node testes/painel.mjs. Nada aqui chama o n8n nem usa segredo.
+on:
+  pull_request:
+    paths: ['index.html', 'assets/**', 'testes/**', '.github/workflows/testar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.63.0
+      - name: Instalar o Chromium do Playwright
+        run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Os casos principais
+        run: node testes/painel.mjs
+        env:
+          SO: 'sem endereço|sem sessão|com sessão|vencida|sem rede:|desligado|não veio|sem WebGL|arquivo da página|movimento reduzido'
