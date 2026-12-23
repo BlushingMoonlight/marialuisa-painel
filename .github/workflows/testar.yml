@@ -33,4 +33,4 @@ jobs:
       - name: Os casos principais
         run: node testes/painel.mjs
         env:
-          SO: 'sem endereço|sem sessão|com sessão|vencida|sem rede:|desligado|não veio|sem WebGL|arquivo da página|movimento reduzido'
+          SO: 'sem endereço|sem sessão|com sessão|vencida|sem rede:|desligado|não veio|sem WebGL|arquivo da página'

@@ -30,5 +30,5 @@ do painel no n8n da Maria Luísa, e ficam só na tela.
 - `testes/painel.mjs`: o teste no Chromium do Playwright, a 1920 por 1080, com respostas inventadas no lugar do n8n
   (`node testes/painel.mjs`; `CAPTURAS=<pasta>` grava uma foto de cada estado; `SO=<parte do nome>` roda só esses casos).
   Não precisa de internet. A suíte inteira leva de 10 a 20 minutos numa máquina sem placa de vídeo.
-- `.github/workflows/testar.yml`: em todo PR que mexe na tela, os dez casos principais desse teste, em poucos minutos. A suíte inteira roda no
+- `.github/workflows/testar.yml`: em todo PR que mexe na tela, os nove casos principais desse teste, em poucos minutos. A suíte inteira roda no
   computador, antes de mudança grande.
